@@ -1,0 +1,699 @@
+﻿C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 11 | from backend.app.agents.state import HireVerifyState
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 12 | from backend.app.agents.state_updates import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 20 | from backend.app.extraction.schemas import SCHEMA_BY_TYPE
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 21 | from backend.app.extraction.structured_extractor import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 26 | from backend.app.extraction.evidence_generator import EvidenceGenerator
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 28 | from backend.app.ingestion.document_classifier import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 128 | Dependencies are injectable to allow unit testing without OpenRouter.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 183 | event_records.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 193 | error_records.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 207 | "started",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 208 | "Document extraction agent started.",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 245 | event_records.extend(review_update.pop("events", []))
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 271 | skipped_document_ids.append(document_id)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 277 | warnings.append(reason)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 278 | review_reasons.append(reason)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 355 | skipped_document_ids.append(document_id)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 362 | warnings.append(reason)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 363 | review_reasons.append(reason)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 381 | skipped_document_ids.append(document_id)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 389 | warnings.append(reason)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 390 | review_reasons.append(reason)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 483 | warnings.append(reason)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 484 | review_reasons.append(reason)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 489 | failed_document_ids.append(document_id)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 498 | warnings.append(reason)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 499 | review_reasons.append(reason)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py | Line 572 | event_records.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 4 | detector, and Phase 3.9 rule-based review recommender. This node records
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 12 | from backend.app.agents.state import HireVerifyState
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 13 | from backend.app.agents.state_updates import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 20 | from backend.app.qualification.consistency.consistency_report_builder import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 23 | from backend.app.qualification.consistency.discrepancy_detector import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 26 | from backend.app.qualification.verification.default_verification_rules import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 29 | from backend.app.qualification.verification.review_recommender import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 30 | generate_review_recommendations,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 32 | from backend.app.qualification.verification.verification_rule_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 129 | warnings.append(f"Document declaration at index {index} is not a dictionary.")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 137 | declared_types.append(document_type)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 142 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 150 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 178 | declared_types.append(document_type)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 186 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 212 | result.append(text)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 222 | combined[key].extend(value)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 249 | "review_recommendations": None,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 301 | """Execute cross-document verification and review recommendation generation.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 317 | started_event = make_workflow_event(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 319 | event_type="started",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 320 | message="Document verification agent started.",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 327 | warnings.extend(document_warnings)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 328 | warnings.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 353 | review_recommendations = generate_review_recommendations(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 366 | review_recommendations.review_required
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 375 | "review_recommendations": review_recommendations,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 399 | "total_recommendations": review_recommendations.total_recommendations,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 416 | "insufficient evidence, or review recommendations."
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py | Line 424 | started_event,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 24 | from backend.app.agents.state import HireVerifyState
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 25 | from backend.app.agents.state_updates import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 32 | from backend.app.qualification.candidate_profile_builder import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 36 | from backend.app.qualification.requirement_validator import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 39 | from backend.app.qualification.requirement_priority_separator import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 42 | from backend.app.qualification.reports.final_report_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 45 | from backend.app.qualification.matching.matching_result_builder import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 48 | from backend.app.qualification.matching.gap_analyzer import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 105 | results.append(warning)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 240 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 248 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 261 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 306 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 450 | from backend.app.qualification.education_requirement_extractor import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 453 | from backend.app.qualification.degree_requirement_extractor import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 456 | from backend.app.qualification.academic_requirement_extractor import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 459 | from backend.app.qualification.certification_requirement_extractor import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 462 | from backend.app.qualification.experience_requirement_extractor import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 465 | from backend.app.qualification.technical_skill_extractor import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 494 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 521 | from backend.app.qualification.matching.education_matcher import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 524 | from backend.app.qualification.matching.degree_matcher import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 527 | from backend.app.qualification.matching.academic_matcher import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 530 | from backend.app.qualification.matching.certification_matcher import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 533 | from backend.app.qualification.matching.experience_matcher import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 536 | from backend.app.qualification.matching.technical_skill_matcher import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 573 | matches.extend(results)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 587 | matches.extend(mandatory_matches or [])
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 588 | matches.extend(preferred_matches or [])
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 598 | """Combine state updates while preserving append-only lists."""
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 606 | combined[key].extend(value or [])
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 705 | warnings.extend(document_warnings)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 732 | warnings.extend(candidate_profile.warnings)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py | Line 745 | warnings.extend(requirement_warnings)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 12 | from backend.app.extraction.schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 17 | from backend.app.extraction.evidence_schemas import DocumentEvidenceReport
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 18 | from backend.app.qualification.qualification_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 21 | from backend.app.qualification.matching.matching_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 24 | from backend.app.qualification.matching.gap_analysis_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 27 | from backend.app.qualification.consistency.consistency_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 30 | from backend.app.qualification.consistency.discrepancy_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 33 | from backend.app.qualification.reports.final_report_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 37 | from backend.app.qualification.verification.review_recommender import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 38 | ReviewRecommendationResult,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 50 | "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 58 | "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 66 | "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 74 | "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 83 | "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 138 | """Cross-document consistency and review recommendation outputs."""
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 141 | review_recommendations: ReviewRecommendationResult
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 178 | started_at: str | None
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py | Line 204 | append reducers so parallel nodes can add entries without replacing
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 8 | from backend.app.agents.state import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 52 | "status": "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 58 | "status": "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 62 | "status": "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 69 | "status": "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 73 | "status": "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 77 | "status": "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 82 | "status": "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 83 | "current_node": "START",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 84 | "started_at": None,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 117 | """Return an append-only event update for the LangGraph reducer."""
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 135 | """Return an append-only error update; failures remain explicit."""
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py | Line 179 | "human_review_status": "pending",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\__init__.py | Line 4 | from backend.app.agents.state import HireVerifyState
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\__init__.py | Line 6 | from backend.app.agents.state_updates import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\citation_evaluator.py | Line 14 | from backend.app.evaluation.recall_evaluator import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\citation_evaluator.py | Line 18 | from backend.app.rag.context_builder import ContextBuilder
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\citation_evaluator.py | Line 19 | from backend.app.rag.grounded_response_generator import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\citation_evaluator.py | Line 228 | for index, item in enumerate(evaluation_records, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\citation_evaluator.py | Line 323 | per_query_results.append(result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 171 | result["errors"].append("Document path missing from ground truth")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 177 | result["errors"].append("PDF file not found")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 185 | result["errors"].append(error)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 197 | result["field_checks"].append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 204 | result["errors"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 219 | result["field_checks"].append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 226 | result["errors"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 236 | result["field_checks"].append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 243 | result["errors"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 299 | discrepancies.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\dataset_validator.py | Line 341 | checks.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 11 | from backend.app.extraction import evidence_generator as generator_module
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 12 | from backend.app.extraction.evidence_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 421 | issues.append("Extracted value differs from ground truth")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 424 | issues.append("Evidence status is incorrect")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 427 | issues.append("Evidence reason is incorrect")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 430 | issues.append("FOUND evidence does not support ground truth")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 529 | ).append(record)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 570 | field_results.append(field_result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 626 | field_results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 920 | print("\nStarting evidence quality evaluation...")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 928 | start=1,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 948 | documents.append(document_result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_quality_evaluator.py | Line 949 | all_fields.extend(field_results)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 8 | from backend.app.extraction import evidence_generator as generator_module
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 9 | from backend.app.extraction.evidence_generator import EvidenceGenerator
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 10 | from backend.app.extraction.evidence_schemas import DocumentEvidenceReport
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 11 | from backend.app.validation.source_tracker import SourceTracker
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 94 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 99 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 104 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 109 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 114 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 120 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 138 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 143 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 150 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 156 | if reference.start_char is not None:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 159 | reference.start_char:reference.end_char
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 163 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 178 | result["issues"].append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 202 | tasks.append((candidate_id, document_type))
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 252 | started_at = datetime.now(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 258 | print("\nStarting evidence report validation...")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 266 | start=1,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 274 | results.append(result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\evidence_report_validator.py | Line 305 | "started_at": started_at,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\extraction_evaluator.py | Line 217 | self.results.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 6 | and groundedness using an independent LLM judge.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 21 | from backend.app.evaluation.recall_evaluator import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 25 | from backend.app.rag.context_builder import ContextBuilder
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 26 | from backend.app.rag.grounded_response_generator import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 55 | """Independently evaluate the quality of grounded answers."""
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 75 | parts.append(item)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 79 | parts.append(value)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 171 | You are an independent evaluator assessing the quality of
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 193 | Evaluate these four dimensions independently.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 460 | "independent_quality_judge": True,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 509 | pending_records = [
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 516 | print(f"Queries requiring evaluation/retry: {len(pending_records)}")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 519 | pending_records = pending_records[:max_queries]
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 527 | if not pending_records:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 553 | for index, item in enumerate(pending_records, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 558 | print(f"[{index}/{len(pending_records)}] {query_id}: {query}")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 659 | per_query_results.append(result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 728 | help="Ignore the existing report and start a fresh evaluation.",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\grounded_response_quality_evaluator.py | Line 734 | help="Maximum number of pending queries to process in this run.",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\mrr_evaluator.py | Line 5 | from backend.app.evaluation.recall_evaluator import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\mrr_evaluator.py | Line 54 | start=1,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\mrr_evaluator.py | Line 146 | start=1,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\mrr_evaluator.py | Line 187 | per_query_results.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\precision_evaluator.py | Line 5 | from backend.app.evaluation.recall_evaluator import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\precision_evaluator.py | Line 103 | start=1,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\precision_evaluator.py | Line 168 | per_query_results.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\recall_evaluator.py | Line 6 | from backend.app.rag.chroma_store import ChromaVectorStore
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\recall_evaluator.py | Line 7 | from backend.app.rag.embedding_config import EmbeddingConfig
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\recall_evaluator.py | Line 8 | from backend.app.rag.semantic_retriever import SemanticRetriever
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\recall_evaluator.py | Line 196 | evaluation_records.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\recall_evaluator.py | Line 238 | ranked_documents.append(document_id)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\recall_evaluator.py | Line 368 | start=1,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\recall_evaluator.py | Line 427 | per_query_results.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_evidence_generation.py | Line 9 | from backend.app.extraction import evidence_generator as generator_module
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_evidence_generation.py | Line 10 | from backend.app.extraction.evidence_generator import EvidenceGenerator
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_evidence_generation.py | Line 113 | tasks.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_evidence_generation.py | Line 248 | started_at,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_evidence_generation.py | Line 271 | "started_at": started_at,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_evidence_generation.py | Line 336 | started_at = datetime.now(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_evidence_generation.py | Line 348 | print("\nStarting batch evidence generation...")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_evidence_generation.py | Line 357 | start=1,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_evidence_generation.py | Line 366 | results.append(result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_evidence_generation.py | Line 386 | started_at=started_at,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_extraction.py | Line 8 | from backend.app.extraction.structured_extractor import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\batch_extraction.py | Line 209 | self.results.append(result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 9 | from backend.app.extraction.evidence_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 18 | from backend.app.validation.evidence_matcher import EvidenceMatcher
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 19 | from backend.app.validation.source_tracker import SourceTracker
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 109 | flattened.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 119 | flattened.append((prefix, []))
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 127 | flattened.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 136 | flattened.append((prefix, data))
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 175 | lines = text.splitlines(keepends=True)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 184 | line_positions.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 194 | section_start = None
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 195 | section_end = len(text)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 198 | for start, end, line in line_positions:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 202 | section_start = end
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 205 | if section_start is None:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 209 | for start, end, line in line_positions:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 211 | if start < section_start:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 216 | section_end = start
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 220 | for start, end, line in line_positions:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 222 | if start < section_start:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 225 | if start >= section_end:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 231 | source_text = text[start:end].rstrip("\r\n")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 236 | references.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 242 | start_char=start,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 243 | end_char=start + len(source_text),
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 288 | for line in page.text.splitlines(keepends=True):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 299 | references.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 305 | start_char=offset,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 306 | end_char=offset + len(clean_line),
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 412 | for line in page.text.splitlines(keepends=True):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 436 | start_char=offset,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 437 | end_char=offset + len(clean_line),
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 440 | matches.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 603 | elif field_name.endswith(".semester"):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_generator.py | Line 792 | records.append(record)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_schemas.py | Line 45 | start_char: int | None = Field(default=None, ge=0)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_schemas.py | Line 47 | end_char: int | None = Field(default=None, ge=0)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_schemas.py | Line 52 | if self.start_char is None and self.end_char is None:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_schemas.py | Line 55 | if self.start_char is None or self.end_char is None:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_schemas.py | Line 57 | "Both start_char and end_char must be provided together."
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_schemas.py | Line 60 | if self.end_char <= self.start_char:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_schemas.py | Line 62 | "end_char must be greater than start_char."
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\evidence_schemas.py | Line 65 | if self.end_char - self.start_char != len(self.source_text):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\structured_extractor.py | Line 12 | from backend.app.extraction.schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\structured_extractor.py | Line 199 | projects.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\extraction\structured_extractor.py | Line 435 | extraction_methods.extend([
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\batch_ingestion.py | Line 95 | documents.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\batch_ingestion.py | Line 178 | print("\nSTARTING BATCH INGESTION")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\batch_ingestion.py | Line 183 | for index, document in enumerate(documents, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\batch_ingestion.py | Line 203 | self.results.append(result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\document_classifier.py | Line 142 | evidence[document_type].append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\document_classifier.py | Line 303 | results.append(result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 82 | self.metadata_warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 100 | self.metadata_warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 108 | self.metadata_warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 118 | self.metadata_warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 128 | self.metadata_warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 138 | self.metadata_warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 148 | self.metadata_warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 221 | documents.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 380 | print("\nSTARTING JOB DESCRIPTION INGESTION")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 385 | for index, document in enumerate(documents, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\job_description_ingestion.py | Line 415 | self.results.append(result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\ingestion\pdf_loader.py | Line 141 | extracted_pages.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\academic_requirement_extractor.py | Line 153 | requirements.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\candidate_profile_builder.py | Line 38 | profile.warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\candidate_profile_builder.py | Line 53 | profile.warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\candidate_profile_builder.py | Line 61 | profile.warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\candidate_profile_builder.py | Line 83 | errors.append(f"Pydantic validation failed: {exc}")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\candidate_profile_builder.py | Line 86 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\candidate_profile_builder.py | Line 95 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\candidate_profile_builder.py | Line 103 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\candidate_profile_builder.py | Line 119 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\certification_requirement_extractor.py | Line 166 | requirements.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\degree_requirement_extractor.py | Line 167 | requirements.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\degree_requirement_extractor.py | Line 194 | unique_requirements.append(requirement)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\education_requirement_extractor.py | Line 140 | results.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\education_requirement_extractor.py | Line 222 | requirements.extend(extracted)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\education_requirement_extractor.py | Line 236 | unique_requirements.append(requirement)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\experience_requirement_extractor.py | Line 97 | if unit.lower().startswith("month"):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\experience_requirement_extractor.py | Line 257 | requirements.append(parsed)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 90 | remainder = candidate[match.end():].strip()
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 270 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 280 | warnings.append("Could not parse the academic score.")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 287 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 304 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 331 | if unit.casefold().startswith(("month", "mo")):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 561 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 614 | existing.sources.append(src)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 624 | education_records.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 671 | academic_scores.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 689 | academic_scores.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 712 | academic_scores.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 746 | skills.append(item)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 770 | skills.append(item)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 784 | experience.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 817 | certifications.append(item)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\qualification_normalizer.py | Line 826 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_priority_separator.py | Line 28 | collected.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_priority_separator.py | Line 38 | collected.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_priority_separator.py | Line 77 | grouped[priority].append(requirement)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 48 | records.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 56 | records.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 112 | errors.append(f"{prefix}: missing category.")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 116 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 127 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 134 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 141 | errors.append(f"{prefix}: missing or invalid evidence object.")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 150 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 157 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 162 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 169 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 175 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 181 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 189 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 193 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 199 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 203 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 217 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 227 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 235 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 244 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 264 | for result_index, result in enumerate(extraction_results, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 266 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 278 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 282 | extractor_statuses.append(status)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 287 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 293 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 300 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 305 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 310 | all_records.extend(records)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 313 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 320 | for index, record in enumerate(all_records, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\requirement_validator.py | Line 326 | errors.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\technical_skill_extractor.py | Line 151 | results.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_report_builder.py | Line 54 | candidate_names.append(str(candidate_name).strip())
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_report_builder.py | Line 59 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_report_builder.py | Line 158 | report_warnings.extend(result.warnings)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_verifier.py | Line 140 | values.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_verifier.py | Line 173 | values.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_verifier.py | Line 188 | values.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_verifier.py | Line 216 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_verifier.py | Line 221 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_verifier.py | Line 258 | keys.append(key)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_verifier.py | Line 391 | values.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_verifier.py | Line 419 | values.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\consistency_verifier.py | Line 476 | ratios.append(score.normalized_ratio)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\discrepancy_detector.py | Line 89 | source_references.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\discrepancy_detector.py | Line 91 | source_references.append(SourceOrigin.model_validate(source))
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\discrepancy_detector.py | Line 243 | discrepancies.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\discrepancy_detector.py | Line 254 | discrepancies.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\discrepancy_detector.py | Line 280 | discrepancies.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\consistency\discrepancy_detector.py | Line 365 | discrepancies.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\academic_matcher.py | Line 173 | for index, requirement in enumerate(requirements, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\academic_matcher.py | Line 202 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\academic_matcher.py | Line 238 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\academic_matcher.py | Line 270 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\academic_matcher.py | Line 364 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 3 | from backend.app.qualification.normalization_rules import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 7 | from backend.app.qualification.qualification_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 11 | from backend.app.qualification.matching.matching_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 17 | from backend.app.qualification.matching.evidence_attachment import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 100 | for index, requirement in enumerate(requirements, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 160 | matched_certifications.append(certification)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 163 | uncertain_certifications.append(certification)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 173 | matched_values.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 181 | candidate_sources.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 192 | matched_values.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 200 | candidate_sources.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 202 | warnings.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 212 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\certification_matcher.py | Line 225 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\degree_matcher.py | Line 256 | requirement_sources.extend(sources)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\degree_matcher.py | Line 257 | evidence_warnings.extend(warnings)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\degree_matcher.py | Line 274 | unique_sources.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\degree_matcher.py | Line 299 | unrecognized_requirements.append(requirement)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\degree_matcher.py | Line 302 | normalized_requirements.append(normalized)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\degree_matcher.py | Line 339 | matched_records.append(education)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\degree_matcher.py | Line 342 | partial_records.append(education)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\degree_matcher.py | Line 345 | uncertain_records.append(education)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\education_matcher.py | Line 126 | for index, requirement in enumerate(requirements, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\education_matcher.py | Line 158 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\education_matcher.py | Line 192 | matched_records.append(education)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\education_matcher.py | Line 197 | uncertain_records.append(education)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\education_matcher.py | Line 272 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\evidence_attachment.py | Line 61 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\evidence_attachment.py | Line 66 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 4 | from backend.app.qualification.qualification_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 8 | from backend.app.qualification.matching.matching_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 14 | from backend.app.qualification.matching.evidence_attachment import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 81 | for index, requirement in enumerate(requirements, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 135 | unrecognized_records.append(experience)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 139 | uncertain_records.append(experience)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 152 | uncertain_records.append(experience)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 155 | normalized_records.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 174 | confirmed_records.append(experience)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 180 | threshold_uncertain_records.append(experience)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 186 | threshold_uncertain_records.append(experience)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 189 | below_threshold_records.append(experience)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 203 | matched_values.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 210 | candidate_sources.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 212 | warnings.extend(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 235 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 261 | matched_values.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 268 | candidate_sources.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 276 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 291 | matched_values.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 298 | candidate_sources.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\experience_matcher.py | Line 310 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analysis_schemas.py | Line 111 | recommendations: List[str] = Field(default_factory=list)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analysis_schemas.py | Line 267 | all_requirements.append(requirement)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 99 | summary_parts.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 104 | summary_parts.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 109 | summary_parts.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 114 | summary_parts.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 119 | summary_parts.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 124 | recommendations = []
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 127 | recommendations.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 133 | recommendations.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 139 | recommendations.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 144 | recommendations.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 149 | recommendations.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 155 | recommendations.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 159 | if not recommendations:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 160 | recommendations.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 176 | recommendations=recommendations,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 223 | matched.append(requirement)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 226 | partially_matched.append(requirement)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 229 | unsupported.append(requirement)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py | Line 232 | cannot_assess.append(requirement)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\matching_schemas.py | Line 127 | "This score does not independently establish qualification."
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\semantic_skill_matcher.py | Line 150 | Does not independently confirm a qualification.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py | Line 138 | warnings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py | Line 344 | ).append(candidate_skill)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py | Line 361 | start=1,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py | Line 395 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py | Line 410 | "to identify the intended skill."
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py | Line 463 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py | Line 504 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py | Line 535 | results.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py | Line 562 | Each mandatory skill is evaluated independently.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\final_report_schemas.py | Line 15 | from ..verification.review_recommender import ReviewRecommendationResult
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\final_report_schemas.py | Line 84 | # Phase 3.9: Human review recommendations
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\final_report_schemas.py | Line 85 | review_recommendations: ReviewRecommendationResult
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\final_report_schemas.py | Line 106 | self.review_recommendations.candidate_id,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 103 | This evaluator does not make hiring decisions or independently
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 117 | checks.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 146 | and report.review_recommendations.candidate_id == candidate_id
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 252 | # 8. Review recommendation summary
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 253 | review_result = report.review_recommendations
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 255 | review_result.total_recommendations
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 256 | == len(review_result.recommendations)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 257 | and review_result.total_recommendations
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 266 | "review_recommendation_summary",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 268 | "Review recommendation counts agree with the recommendation records."
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_evaluator.py | Line 270 | else "Review recommendation counts do not agree with the records.",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_generator.py | Line 44 | or not filename.lower().endswith(".json")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\report_generator.py | Line 47 | "filename must be a simple filename ending in .json."
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\default_verification_rules.py | Line 29 | start=1,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\default_verification_rules.py | Line 31 | rules.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\default_verification_rules.py | Line 87 | start=1,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\default_verification_rules.py | Line 89 | rules.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\default_verification_rules.py | Line 189 | rules.extend(_build_consistency_rules())
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\default_verification_rules.py | Line 190 | rules.extend(_build_discrepancy_rules())
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\default_verification_rules.py | Line 191 | rules.extend(_build_missing_document_rules())
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\default_verification_rules.py | Line 192 | rules.extend(_build_insufficient_evidence_rules())
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 30 | class ReviewRecommendation(BaseModel):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 31 | """A rule-based recommendation for a human reviewer."""
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 35 | recommendation_id: str
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 55 | "Review recommendations cannot reject candidates. "
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 74 | class ReviewRecommendationResult(BaseModel):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 75 | """All review recommendations for one candidate."""
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 82 | recommendations: list[ReviewRecommendation] = Field(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 86 | total_recommendations: int = 0
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 95 | def from_recommendations(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 99 | recommendations: list[ReviewRecommendation],
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 100 | ) -> "ReviewRecommendationResult":
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 104 | for item in recommendations
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 108 | for item in recommendations
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 112 | for item in recommendations
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 116 | item.requires_human_review for item in recommendations
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 119 | if not recommendations:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 121 | "No review recommendations were generated. "
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 126 | f"{len(recommendations)} review recommendation(s) generated: "
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 134 | recommendations=recommendations,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 135 | total_recommendations=len(recommendations),
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 166 | sources.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 168 | sources.append(SourceOrigin.model_validate(source))
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 179 | sources.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 181 | sources.append(SourceOrigin.model_validate(source))
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 191 | unique_sources.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 230 | def _build_recommendation(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 237 | ) -> ReviewRecommendation:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 239 | return ReviewRecommendation(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 240 | recommendation_id=f"REC-{uuid4().hex[:12].upper()}",
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 351 | def generate_review_recommendations(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 355 | ) -> ReviewRecommendationResult:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 357 | Generate human review recommendations from consistency and
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 385 | recommendations: list[ReviewRecommendation] = []
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 423 | recommendations.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 424 | _build_recommendation(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 462 | recommendations.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 463 | _build_recommendation(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 475 | return ReviewRecommendationResult.from_recommendations(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py | Line 478 | recommendations=recommendations,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\verification_rule_schemas.py | Line 126 | A rule describes a condition and a recommended action.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\verification_rule_schemas.py | Line 226 | independently of the future rule execution engine.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_manager.py | Line 5 | from backend.app.rag.chroma_pipeline import ChromaIndexPipeline
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_manager.py | Line 6 | from backend.app.rag.chroma_store import ChromaVectorStore
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_pipeline.py | Line 7 | from backend.app.rag.chroma_store import ChromaVectorStore
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_pipeline.py | Line 8 | from backend.app.rag.embedding_config import EmbeddingConfig
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_pipeline.py | Line 44 | for line_number, line in enumerate(file, start=1):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_pipeline.py | Line 63 | records.append(record)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_pipeline.py | Line 179 | ordered_chunks.append(chunk)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 11 | from backend.app.rag.embedding_config import EmbeddingConfig
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 289 | for start in range(0, total_records, batch_size):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 291 | end = min(start + batch_size, total_records)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 294 | f"\nProcessing records {start + 1}-{end} "
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 299 | manifest_batch = manifest_records[start:end]
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 300 | chunk_batch = chunk_records[start:end]
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 301 | vector_batch = vectors[start:end]
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 320 | ids.append(manifest["chunk_id"])
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 321 | documents.append(chunk["text"])
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 323 | embeddings.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 330 | metadatas.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 463 | grouped[digest].append(document_id)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 471 | duplicates.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\chroma_store.py | Line 492 | grouped[digest].append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 69 | start = match.end()
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 71 | end = (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 72 | matches[index + 1].start()
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 77 | sections[match.group(1)] = context[start:end].strip()
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 91 | Citation markers immediately following sentence-ending
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 97 | # First split at sentence-ending punctuation.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 127 | remaining = remaining[leading_citations.end():].strip()
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 130 | sentences.append(remaining)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 149 | claims.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 192 | parts.append(item)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 199 | parts.append(item_text)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 227 | if cleaned.startswith("```"):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 280 | checks.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 297 | 1. Judge each claim independently.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 448 | uncited_claims.append(index)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 449 | results.append(claim_result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 463 | invalid_labels.append(citation_id)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 464 | invalid_citations.append(citation_id)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 467 | valid_labels.append(citation_id)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 479 | results.append(claim_result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 482 | claims_for_model.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_accuracy_validator.py | Line 488 | results.append(claim_result)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_attacher.py | Line 61 | validated_sources.append(source)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_attacher.py | Line 97 | invalid_citations.append(citation_id)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\citation_attacher.py | Line 100 | citations.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\context_builder.py | Line 171 | context_sections.append(section)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\context_builder.py | Line 174 | sources.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\document_loader.py | Line 62 | skipped.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\document_loader.py | Line 69 | source_id.upper().startswith("HV-LEAD-")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\document_loader.py | Line 72 | skipped.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\document_loader.py | Line 79 | skipped.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\document_loader.py | Line 90 | skipped.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\document_loader.py | Line 97 | skipped.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\document_loader.py | Line 104 | skipped.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\document_loader.py | Line 111 | eligible.append(row)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_generator.py | Line 6 | from backend.app.rag.embedding_config import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 13 | from backend.app.rag.embedding_config import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 17 | from backend.app.rag.embedding_generator import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 158 | start=1
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 168 | errors.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 179 | errors.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 188 | errors.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 201 | errors.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 216 | errors.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 224 | chunks.append(record)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 264 | for start in range(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 271 | start:start + batch_size
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 281 | f"{start + 1}-"
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 282 | f"{start + len(batch)} "
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 296 | successful_records.append(record)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 297 | successful_vectors.append(vector)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 313 | successful_records.append(record)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 314 | successful_vectors.append(vector)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 318 | errors.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\embedding_pipeline.py | Line 353 | manifest.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_generator.py | Line 19 | from backend.app.rag.citation_attacher import CitationAttacher
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_generator.py | Line 20 | from backend.app.rag.citation_accuracy_validator import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_generator.py | Line 23 | from backend.app.rag.grounded_response_prompts import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_generator.py | Line 27 | from backend.app.rag.unsupported_question_handler import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_generator.py | Line 326 | text_parts.append(item)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_generator.py | Line 333 | text_parts.append(text)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_generator.py | Line 593 | Determine response quality independently of generation status.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_prompts.py | Line 48 | 5. Do not convert a recommendation into a mandatory requirement.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_prompts.py | Line 182 | 3. Never place one citation at the end of a paragraph to support
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_prompts.py | Line 186 | sentence independently.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_prompts.py | Line 189 | cite that source after each independently stated claim.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_prompts.py | Line 212 | 13. If a sentence contains multiple independent factual claims,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_prompts.py | Line 380 | 5. Do not use one citation at the end of a paragraph to cover
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\grounded_response_prompts.py | Line 381 | multiple independent factual claims.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\metadata_builder.py | Line 61 | or source_id.upper().startswith("HV-LEAD-")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\metadata_builder.py | Line 98 | "version_or_amendment": (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\metadata_builder.py | Line 99 | record.get("version_or_amendment") or None
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\processing_pipeline.py | Line 11 | from backend.app.rag.document_loader import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\processing_pipeline.py | Line 15 | from backend.app.rag.text_extractor import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\processing_pipeline.py | Line 19 | from backend.app.rag.text_cleaner import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\processing_pipeline.py | Line 23 | from backend.app.rag.text_chunker import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\processing_pipeline.py | Line 27 | from backend.app.rag.metadata_builder import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\processing_pipeline.py | Line 189 | pages.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\processing_pipeline.py | Line 255 | serialized_chunks.append(item)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\processing_pipeline.py | Line 256 | chunks_all.append(item)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\processing_pipeline.py | Line 294 | report.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\processing_pipeline.py | Line 346 | report.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\semantic_retriever.py | Line 6 | from backend.app.rag.chroma_store import ChromaVectorStore
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\semantic_retriever.py | Line 7 | from backend.app.rag.embedding_config import EmbeddingConfig
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\semantic_retriever.py | Line 8 | from backend.app.rag.embedding_generator import EmbeddingGenerator
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\semantic_retriever.py | Line 232 | results.append({
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 29 | Chunks are generated independently for each page.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 67 | def _find_split_end(self, text: str, start: int) -> int:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 75 | hard_end = min(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 76 | start + self.chunk_size,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 80 | if hard_end == len(text):
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 81 | return hard_end
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 84 | minimum_boundary = start + max(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 93 | hard_end,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 99 | if boundary > start:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 103 | return hard_end
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 109 | The next chunk starts exactly `overlap` characters
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 110 | before the previous chunk ends.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 125 | start = 0
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 128 | while start < text_length:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 129 | end = self._find_split_end(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 131 | start,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 134 | if end <= start:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 139 | chunk_text = text[start:end]
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 151 | chunks.append(chunk_text)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 153 | if end >= text_length:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 156 | next_start = end - self.overlap
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 158 | if next_start <= start:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 163 | start = next_start
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 169 | Chunk pages independently.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_chunker.py | Line 212 | chunks.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_cleaner.py | Line 18 | # Normalize line endings.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_cleaner.py | Line 25 | # Join words split by a line-ending hyphen.
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_extractor.py | Line 3 | from backend.app.ingestion.pdf_loader import PDFLoader
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\text_extractor.py | Line 111 | blocks.append(row_text)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\rag\unsupported_question_handler.py | Line 134 | scores.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 5 | from backend.app.extraction.evidence_schemas import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 11 | from backend.app.validation.source_tracker import (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 48 | normalized_chars.append(" ")
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 49 | offset_map.append(index)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 55 | normalized_chars.append(char.lower())
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 56 | offset_map.append(index)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 96 | search_start = 0
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 102 | search_start,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 108 | end_position = (
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 112 | original_start = offset_map[position]
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 113 | original_end = offset_map[end_position] + 1
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 131 | occurrences.append(
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 132 | (original_start, original_end)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 135 | search_start = position + 1
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 147 | start: int,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 148 | end: int,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 171 | line_start = text.rfind("\n", 0, start) + 1
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 173 | line_end = text.find("\n", end)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 175 | if line_end == -1:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 176 | line_end = len(text)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 179 | while line_end > line_start and text[line_end - 1] == "\r":
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 180 | line_end -= 1
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 182 | source_text = text[line_start:line_end]
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 194 | start_char=line_start,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 195 | end_char=line_end,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 231 | for start, end in occurrences:
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 236 | start=start,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 237 | end=end,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 242 | reference.start_char,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 243 | reference.end_char,
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 247 | references.append(reference)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\evidence_matcher.py | Line 283 | references.extend(item_references)
+C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\validation\source_tracker.py | Line 122 | pages.append(

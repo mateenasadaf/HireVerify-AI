@@ -1,0 +1,37 @@
+
+# LLM and Agent Framework
+langgraph
+langchain
+langchain-openai
+langchain-chroma
+
+# Data validation
+pydantic
+pydantic-settings
+
+# Document processing
+pymupdf
+python-docx
+reportlab
+pillow
+
+# RAG and embeddings
+chromadb
+sentence-transformers
+
+# Backend
+fastapi
+uvicorn
+python-multipart
+
+# Utilities
+python-dotenv
+pandas
+numpy
+scikit-learn
+
+# Testing
+pytest
+httpx
+
+langgraph-checkpoint-sqlite

@@ -1,0 +1,544 @@
+﻿
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py
+LINE: 16
+require_human_review,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py
+LINE: 283
+review_update = require_human_review(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py
+LINE: 406
+# No warning is added: warnings force human review,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py
+LINE: 636
+# HUMAN REVIEW
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_extraction_agent.py
+LINE: 647
+review_update = require_human_review(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py
+LINE: 17
+require_human_review,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py
+LINE: 374
+"""Keep failure explicit and route the case to human review."""
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py
+LINE: 408
+review_update = require_human_review(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py
+LINE: 412
+"Human review is required."
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py
+LINE: 547
+"human_review_required": review_required,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\document_verification_agent.py
+LINE: 559
+review_update = require_human_review(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 23
+def human_review_required(state: dict[str, Any]) -> bool:
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 24
+"""Determine whether the workflow requires human review."""
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 67
+workflow.get("human_review_required")
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 118
+def human_review_node(state: dict[str, Any]) -> dict[str, Any]:
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 127
+"Human review response must be a dictionary."
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 134
+f"Invalid human review decision: {decision}"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 171
+human_review = state.get("human_review") or {}
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 174
+human_review.get("decisions") or []
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 178
+human_review.get("comments") or []
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 182
+human_review.get("requested_documents") or []
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 186
+human_review.get("reviewed_findings") or []
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 207
+review_status = "approved"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 210
+review_status = "finding_rejected"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 213
+review_status = "documents_requested"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 216
+"human_review": {
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 217
+**human_review,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 219
+"review_status": review_status,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 227
+"human_review_required": (
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 230
+"human_review_status": "completed",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 236
+"node": "human_review",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 250
+"Human review response must be a dictionary."
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 257
+f"Invalid human review decision: {decision}"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 294
+human_review = state.get("human_review") or {}
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 297
+human_review.get("decisions") or []
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 301
+human_review.get("comments") or []
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 305
+human_review.get("requested_documents") or []
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 309
+human_review.get("reviewed_findings") or []
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 330
+review_status = "approved"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 333
+review_status = "finding_rejected"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 336
+review_status = "documents_requested"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 339
+"human_review": {
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 340
+**human_review,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 342
+"review_status": review_status,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 350
+"human_review_required": (
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 353
+"human_review_status": "completed",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\human_review.py
+LINE: 359
+"node": "human_review",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py
+LINE: 29
+require_human_review,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py
+LINE: 639
+workflow_update = require_human_review(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py
+LINE: 643
+"Human review is required."
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py
+LINE: 824
+# Determine whether human review is required
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py
+LINE: 891
+"human_review_required": review_required,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\qualification_analysis_agent.py
+LINE: 907
+review_update = require_human_review(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py
+LINE: 80
+"awaiting_human_review",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py
+LINE: 189
+human_review_required: bool
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py
+LINE: 191
+human_review_status: HumanReviewStatus
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py
+LINE: 225
+"""State dedicated to human review and reviewer activity."""
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py
+LINE: 228
+review_status: str
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state.py
+LINE: 251
+human_review: HumanReviewState
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py
+LINE: 89
+"human_review_required": False,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py
+LINE: 90
+"human_review_status": "not_required",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py
+LINE: 168
+def require_human_review(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py
+LINE: 173
+"""Flag the case for human review without making a hiring decision."""
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py
+LINE: 180
+"status": "awaiting_human_review",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py
+LINE: 181
+"human_review_required": True,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py
+LINE: 182
+"human_review_status": "pending",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\state_updates.py
+LINE: 187
+event_type="human_review_required",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 22
+require_human_review,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 40
+from backend.app.agents.human_review import (
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 41
+human_review_node,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 42
+human_review_required,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 52
+REVIEW_NODE = "human_review"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 106
+require_human_review(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 128
+require_human_review(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 346
+if human_review_required(state):
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 355
+to the human-review node before continuing.
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 358
+if human_review_required(state):
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 374
+if human_review_required(state):
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 381
+if human_review_required(state):
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 392
+def route_after_human_review(state: HireVerifyState) -> str:
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 394
+review = state.get("human_review") or {}
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 395
+review_status = review.get("review_status")
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 397
+if review_status in {"approved", "finding_rejected"}:
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 423
+if review_status == "documents_requested":
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 445
+review = state.get("human_review") or {}
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 450
+review_status = review.get("review_status")
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 452
+if review_status == "documents_requested":
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 455
+elif workflow_status == "awaiting_human_review":
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 456
+final_status = "awaiting_human_review"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 473
+"awaiting_human_review",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 485
+"review_status": review_status,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 486
+"human_review_required": workflow.get(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 487
+"human_review_required",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 511
+builder.add_node(REVIEW_NODE, human_review_node)
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 558
+# Human review
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_graph.py
+LINE: 561
+route_after_human_review,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_runner.py
+LINE: 279
+resume_value: Any,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\workflow_runner.py
+LINE: 297
+Command(resume=resume_value),
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\__init__.py
+LINE: 11
+require_human_review,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\agents\__init__.py
+LINE: 21
+"require_human_review",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\api\workflow_routes.py
+LINE: 294
+resume_value=request.resume_value,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\api\workflow_schemas.py
+LINE: 14
+resume_value: Any = None
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\database\database.py
+LINE: 141
+review_status TEXT NOT NULL DEFAULT 'completed',
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\database\database.py
+LINE: 789
+# Human reviews
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\database\database.py
+LINE: 800
+review_status: str = "completed",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\database\database.py
+LINE: 820
+review_status=review_status,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\database\database.py
+LINE: 858
+"requested_documents", "review_status"
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\agent_execution_report.py
+LINE: 161
+def _human_review_summary(state: dict[str, Any]) -> dict[str, Any]:
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\agent_execution_report.py
+LINE: 162
+review = _safe_dict(state.get("human_review"))
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\agent_execution_report.py
+LINE: 168
+or workflow.get("human_review_required")
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\agent_execution_report.py
+LINE: 170
+"review_status": review.get("review_status"),
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\agent_execution_report.py
+LINE: 229
+review = _human_review_summary(state)
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\agent_execution_report.py
+LINE: 245
+"human_review_required": review["required"],
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\agent_execution_report.py
+LINE: 257
+"human_review": review,
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\agent_execution_report.py
+LINE: 299
+review = _safe_dict(report.get("human_review"))
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\agent_execution_report.py
+LINE: 350
+"## Human Review",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\evaluation\agent_execution_report.py
+LINE: 353
+f"- **Review Status:** {review.get('review_status') or 'N/A'}",
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\academic_matcher.py
+LINE: 15
+- Conflicting candidate scores require human review.
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\academic_matcher.py
+LINE: 320
+"incomparable or conflicting. Human review is required."
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py
+LINE: 120
+"Human review is required for requirements that cannot "
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\gap_analyzer.py
+LINE: 140
+"Route requirements that cannot be assessed for human review."
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\semantic_skill_matcher.py
+LINE: 116
+High and moderate similarity both require human review.
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py
+LINE: 14
+Semantic matches are advisory and always require human review.
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py
+LINE: 122
+High and moderate similarity require human review.
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\matching\technical_skill_matcher.py
+LINE: 232
+"Human review is required before treating this "
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\reports\final_report_schemas.py
+LINE: 84
+# Phase 3.9: Human review recommendations
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\default_verification_rules.py
+LINE: 184
+and human review routing are implemented in later tasks.
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py
+LINE: 31
+"""A rule-based recommendation for a human reviewer."""
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py
+LINE: 47
+requires_human_review: bool = True
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py
+LINE: 65
+and not self.requires_human_review
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py
+LINE: 69
+"human review."
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py
+LINE: 116
+item.requires_human_review for item in recommendations
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py
+LINE: 249
+requires_human_review=(
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py
+LINE: 346
+"A human reviewer should compare the source documents."
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\review_recommender.py
+LINE: 357
+Generate human review recommendations from consistency and
+
+FILE: C:\Users\mateena sadaf\Projects\HireVerify-AI\backend\app\qualification\verification\verification_rule_schemas.py
+LINE: 168
+"Use a human review or evidence-request action instead."

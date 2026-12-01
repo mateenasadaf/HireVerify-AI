@@ -1,0 +1,864 @@
+﻿========== PROJECT STRUCTURE ==========
+
+========== backend/app ==========
+backend\app\evaluation\dataset_validator.py
+backend\app\evaluation\evidence_quality_evaluator.py
+backend\app\evaluation\evidence_report_validator.py
+backend\app\evaluation\extraction_evaluator.py
+backend\app\evaluation\__pycache__\evidence_quality_evaluator.cpython-311.pyc
+backend\app\evaluation\__pycache__\evidence_report_validator.cpython-311.pyc
+backend\app\evaluation\__pycache__\extraction_evaluator.cpython-311.pyc
+backend\app\extraction\batch_evidence_generation.py
+backend\app\extraction\batch_extraction.py
+backend\app\extraction\evidence_generator.py
+backend\app\extraction\evidence_schemas.py
+backend\app\extraction\schemas.py
+backend\app\extraction\structured_extractor.py
+backend\app\extraction\__pycache__\batch_evidence_generation.cpython-311.pyc
+backend\app\extraction\__pycache__\batch_extraction.cpython-311.pyc
+backend\app\extraction\__pycache__\evidence_generator.cpython-311.pyc
+backend\app\extraction\__pycache__\evidence_schemas.cpython-311.pyc
+backend\app\extraction\__pycache__\schemas.cpython-311.pyc
+backend\app\extraction\__pycache__\structured_extractor.cpython-311.pyc
+backend\app\ingestion\batch_ingestion.py
+backend\app\ingestion\document_classifier.py
+backend\app\ingestion\job_description_ingestion.py
+backend\app\ingestion\pdf_loader.py
+backend\app\ingestion\__init__.py
+backend\app\ingestion\__pycache__\document_classifier.cpython-311.pyc
+backend\app\ingestion\__pycache__\job_description_ingestion.cpython-311.pyc
+backend\app\ingestion\__pycache__\pdf_loader.cpython-311.pyc
+backend\app\ingestion\__pycache__\__init__.cpython-311.pyc
+backend\app\qualification\academic_requirement_extractor.py
+backend\app\qualification\candidate_profile_builder.py
+backend\app\qualification\certification_requirement_extractor.py
+backend\app\qualification\degree_requirement_extractor.py
+backend\app\qualification\education_requirement_extractor.py
+backend\app\qualification\experience_requirement_extractor.py
+backend\app\qualification\normalization_rules.py
+backend\app\qualification\qualification_normalizer.py
+backend\app\qualification\qualification_schemas.py
+backend\app\qualification\requirement_categories.py
+backend\app\qualification\requirement_priority_separator.py
+backend\app\qualification\requirement_validator.py
+backend\app\qualification\technical_skill_extractor.py
+backend\app\qualification\__init__.py
+backend\app\qualification\consistency\consistency_report_builder.py
+backend\app\qualification\consistency\consistency_schemas.py
+backend\app\qualification\consistency\consistency_verifier.py
+backend\app\qualification\consistency\discrepancy_detector.py
+backend\app\qualification\consistency\discrepancy_schemas.py
+backend\app\qualification\consistency\__init__.py
+backend\app\qualification\consistency\__pycache__\consistency_report_builder.cpython-311.pyc
+backend\app\qualification\consistency\__pycache__\consistency_schemas.cpython-311.pyc
+backend\app\qualification\consistency\__pycache__\consistency_verifier.cpython-311.pyc
+backend\app\qualification\consistency\__pycache__\discrepancy_detector.cpython-311.pyc
+backend\app\qualification\consistency\__pycache__\discrepancy_schemas.cpython-311.pyc
+backend\app\qualification\consistency\__pycache__\__init__.cpython-311.pyc
+backend\app\qualification\matching\academic_matcher.py
+backend\app\qualification\matching\certification_matcher.py
+backend\app\qualification\matching\degree_matcher.py
+backend\app\qualification\matching\education_matcher.py
+backend\app\qualification\matching\evidence_attachment.py
+backend\app\qualification\matching\experience_matcher.py
+backend\app\qualification\matching\gap_analysis_schemas.py
+backend\app\qualification\matching\gap_analyzer.py
+backend\app\qualification\matching\matching_result_builder.py
+backend\app\qualification\matching\matching_schemas.py
+backend\app\qualification\matching\semantic_skill_matcher.py
+backend\app\qualification\matching\technical_skill_matcher.py
+backend\app\qualification\matching\__init__.py
+backend\app\qualification\matching\__pycache__\academic_matcher.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\certification_matcher.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\degree_matcher.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\education_matcher.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\evidence_attachment.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\experience_matcher.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\gap_analysis_schemas.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\gap_analyzer.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\matching_result_builder.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\matching_schemas.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\semantic_skill_matcher.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\technical_skill_matcher.cpython-311.pyc
+backend\app\qualification\matching\__pycache__\__init__.cpython-311.pyc
+backend\app\qualification\reports\final_report_schemas.py
+backend\app\qualification\reports\report_evaluator.py
+backend\app\qualification\reports\report_generator.py
+backend\app\qualification\reports\__init__.py
+backend\app\qualification\reports\__pycache__\final_report_schemas.cpython-311.pyc
+backend\app\qualification\reports\__pycache__\report_evaluator.cpython-311.pyc
+backend\app\qualification\reports\__pycache__\report_generator.cpython-311.pyc
+backend\app\qualification\reports\__pycache__\__init__.cpython-311.pyc
+backend\app\qualification\verification\default_verification_rules.py
+backend\app\qualification\verification\review_recommender.py
+backend\app\qualification\verification\verification_rule_schemas.py
+backend\app\qualification\verification\__init__.py
+backend\app\qualification\verification\__pycache__\default_verification_rules.cpython-311.pyc
+backend\app\qualification\verification\__pycache__\review_recommender.cpython-311.pyc
+backend\app\qualification\verification\__pycache__\verification_rule_schemas.cpython-311.pyc
+backend\app\qualification\verification\__pycache__\__init__.cpython-311.pyc
+backend\app\qualification\__pycache__\academic_requirement_extractor.cpython-311.pyc
+backend\app\qualification\__pycache__\candidate_profile_builder.cpython-311.pyc
+backend\app\qualification\__pycache__\certification_requirement_extractor.cpython-311.pyc
+backend\app\qualification\__pycache__\degree_requirement_extractor.cpython-311.pyc
+backend\app\qualification\__pycache__\education_requirement_extractor.cpython-311.pyc
+backend\app\qualification\__pycache__\experience_requirement_extractor.cpython-311.pyc
+backend\app\qualification\__pycache__\normalization_rules.cpython-311.pyc
+backend\app\qualification\__pycache__\qualification_normalizer.cpython-311.pyc
+backend\app\qualification\__pycache__\qualification_schemas.cpython-311.pyc
+backend\app\qualification\__pycache__\requirement_categories.cpython-311.pyc
+backend\app\qualification\__pycache__\requirement_priority_separator.cpython-311.pyc
+backend\app\qualification\__pycache__\requirement_validator.cpython-311.pyc
+backend\app\qualification\__pycache__\technical_skill_extractor.cpython-311.pyc
+backend\app\qualification\__pycache__\__init__.cpython-311.pyc
+backend\app\validation\evidence_matcher.py
+backend\app\validation\source_tracker.py
+backend\app\validation\__pycache__\evidence_matcher.cpython-311.pyc
+backend\app\validation\__pycache__\source_tracker.cpython-311.pyc
+
+========== backend/tests ==========
+backend\tests\test_academic_matcher.py
+backend\tests\test_academic_requirement_extractor.py
+backend\tests\test_candidate_profile_builder.py
+backend\tests\test_certification_matcher.py
+backend\tests\test_certification_requirement_extractor.py
+backend\tests\test_consistency_report_builder.py
+backend\tests\test_consistency_verifier.py
+backend\tests\test_default_verification_rules.py
+backend\tests\test_degree_matcher.py
+backend\tests\test_degree_requirement_extractor.py
+backend\tests\test_discrepancy_classification.py
+backend\tests\test_discrepancy_detector.py
+backend\tests\test_discrepancy_schemas.py
+backend\tests\test_discrepancy_source_references.py
+backend\tests\test_document_classifier.py
+backend\tests\test_education_matcher.py
+backend\tests\test_education_requirement_extractor.py
+backend\tests\test_evidence_attachment.py
+backend\tests\test_evidence_generator.py
+backend\tests\test_evidence_matcher.py
+backend\tests\test_evidence_schemas.py
+backend\tests\test_experience_matcher.py
+backend\tests\test_experience_requirement_extractor.py
+backend\tests\test_extraction_schemas.py
+backend\tests\test_final_report_schemas.py
+backend\tests\test_gap_analyzer.py
+backend\tests\test_job_description_ingestion.py
+backend\tests\test_matching_evidence_integration.py
+backend\tests\test_matching_schemas.py
+backend\tests\test_no_automatic_rejection.py
+backend\tests\test_qualification_normalizer.py
+backend\tests\test_qualification_schemas.py
+backend\tests\test_requirement_categories.py
+backend\tests\test_requirement_outcome_classification.py
+backend\tests\test_requirement_priority_separator.py
+backend\tests\test_requirement_validator.py
+backend\tests\test_review_recommender.py
+backend\tests\test_semantic_skill_integration.py
+backend\tests\test_semantic_skill_matcher.py
+backend\tests\test_source_tracker.py
+backend\tests\test_technical_skill_extractor.py
+backend\tests\test_technical_skill_matcher.py
+backend\tests\test_verification_rule_schemas.py
+backend\tests\test_verification_workflow.py
+backend\tests\__pycache__\test_academic_matcher.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_academic_requirement_extractor.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_candidate_profile_builder.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_certification_matcher.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_certification_requirement_extractor.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_consistency_report_builder.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_consistency_verifier.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_default_verification_rules.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_degree_matcher.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_degree_requirement_extractor.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_discrepancy_classification.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_discrepancy_detector.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_discrepancy_schemas.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_discrepancy_source_references.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_document_classifier.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_education_matcher.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_education_requirement_extractor.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_evidence_attachment.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_evidence_generator.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_evidence_matcher.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_evidence_schemas.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_experience_matcher.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_experience_requirement_extractor.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_extraction_schemas.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_final_report_schemas.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_gap_analyzer.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_job_description_ingestion.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_matching_evidence_integration.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_matching_schemas.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_no_automatic_rejection.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_qualification_normalizer.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_qualification_schemas.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_requirement_categories.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_requirement_outcome_classification.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_requirement_priority_separator.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_requirement_validator.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_review_recommender.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_semantic_skill_integration.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_semantic_skill_matcher.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_source_tracker.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_technical_skill_extractor.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_technical_skill_matcher.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_verification_rule_schemas.cpython-311-pytest-9.2.0.pyc
+backend\tests\__pycache__\test_verification_workflow.cpython-311-pytest-9.2.0.pyc
+
+========== data/knowledge_base ==========
+data\knowledge_base\manifests\core_registry_review.csv
+data\knowledge_base\manifests\registry_validation_report.csv
+data\knowledge_base\manifests\source_registry.csv
+data\knowledge_base\manifests\source_registry_backup.csv
+data\knowledge_base\raw\academic_qualification.zip
+data\knowledge_base\raw\academic_qualification\221580.pdf
+data\knowledge_base\raw\academic_qualification\2584862_ODL-third-Amendment-Regualtions-2024.pdf
+data\knowledge_base\raw\academic_qualification\3b94684bb3344fd5aa26ee2035ad23c3.pdf
+data\knowledge_base\raw\academic_qualification\5576784_UG-and-PG-Regulations-2025.pdf
+data\knowledge_base\raw\academic_qualification\7348051_Public-Notice-DEB.pdf
+data\knowledge_base\raw\academic_qualification\9555132_Guidelines.pdf
+data\knowledge_base\raw\academic_qualification\be201819.pdf
+data\knowledge_base\raw\academic_qualification\Regulations-Clr-BE-BTECH-2022-611-02052023.pdf
+data\knowledge_base\raw\academic_qualification\ugc_faqs.pdf
+data\knowledge_base\raw\academic_qualification\Undergraduate Programme - Academic Regulations 2021.pdf
+data\knowledge_base\raw\document_verification\6654339_FREE-OF-COST-VERIFICATION.pdf
+data\knowledge_base\raw\document_verification\Letter-to-All-State-Governments-UTs.pdf
+data\knowledge_base\raw\document_verification\NAD_Documents_brief_writeup _0082020.pdf
+data\knowledge_base\raw\document_verification\nad_verifier_faq.pdf
+data\knowledge_base\raw\recruitment_hr\AB-14017_10_2014-Estt.RR-07072014A.pdf
+data\knowledge_base\raw\recruitment_hr\AB-14017_2_2011-Estt.RR-30052014.pdf
+data\knowledge_base\raw\recruitment_hr\AB-14017_35_2013-Estt.RR-09032016.pdf
+data\knowledge_base\raw\sample_policy\SYNTHETIC_Certification_Eligibility_Policy.pdf
+data\knowledge_base\raw\sample_policy\SYNTHETIC_Company_Hiring_Eligibility_Policy.pdf
+data\knowledge_base\raw\sample_policy\SYNTHETIC_Experience_Requirement_Policy.pdf
+data\knowledge_base\raw\sample_policy\SYNTHETIC_Minimum_CGPA_Policy.pdf
+
+========== REQUIREMENTS ==========
+
+# LLM and Agent Framework
+langgraph
+langchain
+langchain-openai
+langchain-chroma
+
+# Data validation
+pydantic
+pydantic-settings
+
+# Document processing
+pymupdf
+python-docx
+reportlab
+pillow
+
+# RAG and embeddings
+chromadb
+sentence-transformers
+
+# Backend
+fastapi
+uvicorn
+python-multipart
+
+# Utilities
+python-dotenv
+pandas
+numpy
+scikit-learn
+
+# Testing
+pytest
+httpx
+
+========== SOURCE REGISTRY HEADER AND RECORDS ==========
+
+
+source_id            : HV-REC-001
+category             : Recruitment and HR
+title                : Model Recruitment Rules for Group A and B posts in 
+                       the EDP Cadre
+format               : PDF
+source_type          : official
+current_status       : Historical, post-specific model recruitment rules
+suggested_local_path : raw/recruitment_hr/AB-14017_2_2011-Estt.RR-30052014.
+                       pdf
+official_url         : https://documents.doptcirculars.nic.in/D2/D02est/AB-
+                       14017_2_2011-Estt.RR-30052014.pdf
+sha256               : 719D17CF5A889EAE6A47D5961DF410DE4E23C69554A81B6BFE86
+                       3CA92EE3E2AC
+
+source_id            : HV-REC-002
+category             : Recruitment and HR
+title                : Model Recruitment Rules for Staff Car Driver posts
+format               : PDF
+source_type          : official
+current_status       : Historical, post-specific model recruitment rules
+suggested_local_path : raw/recruitment_hr/AB-14017_10_2014-Estt.RR-07072014
+                       A.pdf
+official_url         : https://documents.doptcirculars.nic.in/D2/D02est/AB-
+                       14017_10_2014-Estt.RR-07072014A.pdf
+sha256               : 0E8C3FF73C4F1DE4A5B7374EB1BF188049D464465DABA2A8C7AC
+                       9162F7248252
+
+source_id            : HV-REC-003
+category             : Recruitment and HR
+title                : Model Recruitment Rules for Labour Officer / Labour 
+                       Welfare Officer
+format               : PDF
+source_type          : official
+current_status       : Historical, post-specific model recruitment rules
+suggested_local_path : raw/recruitment_hr/AB-14017_35_2013-Estt.RR-09032016
+                       .pdf
+official_url         : https://documents.doptcirculars.nic.in/D2/D02est/AB-
+                       14017_35_2013-Estt.RR-09032016.pdf
+sha256               : E1BF6687C488A7F99A0B112AD11FA1271A628FABD01CF83F4581
+                       CBCBE250DB22
+
+source_id            : HV-REC-004
+category             : Recruitment and HR
+title                : Draft amended Recruitment Rules for Additional 
+                       Director to Assistant Director posts, ISTM
+format               : PDF
+source_type          : official
+current_status       : Draft, not final
+suggested_local_path : raw/recruitment_hr/DoPT_Draft_RR_ISTM_2024.pdf
+official_url         : https://dopt.gov.in/sites/default/files/Draft%20RRs.
+                       pdf
+sha256               : 
+
+source_id            : HV-ACA-001
+category             : Academic guidelines
+title                : UGC (Open and Distance Learning Programmes and 
+                       Online Programmes) Regulations, 2020
+format               : PDF
+source_type          : official
+current_status       : In force, as amended
+suggested_local_path : raw/academic_qualification/221580.pdf
+official_url         : https://www.ugc.gov.in/pdfnews/221580.pdf
+sha256               : DFA47C40B697F9A7DD0D058529E648DE4149D9CC5296FD24BF45
+                       60C49849E93C
+
+source_id            : HV-ACA-002
+category             : Academic guidelines
+title                : ODL and Online Programmes Third Amendment 
+                       Regulations, 2024
+format               : PDF
+source_type          : official
+current_status       : Current
+suggested_local_path : raw/academic_qualification/2584862_ODL-third-Amendme
+                       nt-Regualtions-2024.pdf
+official_url         : https://www.ugc.gov.in/pdfnews/2584862_ODL-third-Ame
+                       ndment-Regualtions-2024.pdf
+sha256               : 916E2F8918A285B6E7B702FB4C9ACCDC164140A03DAB2B9C4777
+                       FA8A4E5C314F
+
+source_id            : HV-ACA-003
+category             : Academic guidelines
+title                : UGC (Recognition and Grant of Equivalence to 
+                       Qualifications obtained from Foreign Educational 
+                       Institutions) Regulations, 2025
+format               : PDF
+source_type          : official
+current_status       : Current
+suggested_local_path : raw/academic_guidelines/UGC_Foreign_Equivalence_Regu
+                       lations_2025.pdf
+official_url         : https://equivalence.ugc.ac.in/uploads/regulation.pdf
+sha256               : 
+
+source_id            : HV-ACA-004
+category             : Academic guidelines
+title                : UGC Public Notice on Equivalence Regulations 2025
+format               : PDF
+source_type          : official
+current_status       : Current
+suggested_local_path : raw/academic_guidelines/UGC_Equivalence_Public_Notic
+                       e_2025.pdf
+official_url         : https://www.ugc.gov.in/pdfnews/0775288_Public-Notice
+                       ---Equivalence-Regulations.pdf
+sha256               : 
+
+source_id            : HV-ACA-005
+category             : Academic guidelines
+title                : UGC (Minimum Standards of Instruction for the Grant 
+                       of UG and PG Degree) Regulations, 2025
+format               : PDF
+source_type          : official
+current_status       : DRAFT / UNDER REVIEW - do not treat as binding 
+                       until final status is confirmed
+suggested_local_path : raw/academic_qualification/5576784_UG-and-PG-Regulat
+                       ions-2025.pdf
+official_url         : https://www.ugc.gov.in/pdfnews/5576784_UG-and-PG-Reg
+                       ulations-2025.pdf
+sha256               : 8568C6B508FE41826077DA00110DB831E555F14D68A3704677CE
+                       96DB6513E34A
+
+source_id            : HV-ACA-006
+category             : Academic guidelines
+title                : UGC Specification of Degrees, Fifth Amendment
+format               : PDF
+source_type          : official
+current_status       : Latest amendment per UGC list
+suggested_local_path : raw/academic_qualification/3b94684bb3344fd5aa26ee203
+                       5ad23c3.pdf
+official_url         : https://www.ugc.gov.in/pdfnews/3b94684bb3344fd5aa26e
+                       e2035ad23c3.pdf
+sha256               : 61168D0761FABF181B8B98108E90E8F88D951D06886702405CEE
+                       491D1D54CBEF
+
+source_id            : HV-ACA-007
+category             : Academic guidelines
+title                : UGC Specification of Degrees (Gazette, July 2014)
+format               : PDF
+source_type          : official
+current_status       : Base document; amended
+suggested_local_path : raw/academic_guidelines/UGC_Specification_of_Degrees
+                       _2014.pdf
+official_url         : https://www.ugc.gov.in/pdfnews/1061840_specification
+                       -of-degrees-july-2014.pdf
+sha256               : 
+
+source_id            : HV-ACA-008
+category             : Academic guidelines
+title                : UGC Guidelines on Adoption of Choice Based Credit 
+                       System
+format               : PDF
+source_type          : official
+current_status       : Unknown (no date)
+suggested_local_path : raw/academic_qualification/9555132_Guidelines.pdf
+official_url         : https://www.ugc.gov.in/pdfnews/9555132_Guidelines.pd
+                       f
+sha256               : 7BE8D0E839F72BEA19FB08C74AF546AB494CC3887C6C07E42BA4
+                       2A764C8811E6
+
+source_id            : HV-ACA-009
+category             : Academic guidelines
+title                : AIU: Equivalence of Degree
+format               : Web page
+source_type          : official
+current_status       : Live
+suggested_local_path : raw/academic_guidelines/AIU_Equivalence_of_Degree_pa
+                       ge_2026-11-20.html
+official_url         : https://aiu.ac.in/frontpage/equivalence-of-degree/
+sha256               : 
+
+source_id            : HV-VER-001
+category             : Document verification
+title                : UGC: Fake Universities (state-wise list)
+format               : Web page
+source_type          : official
+current_status       : Current per UGC; dates inconsistent
+suggested_local_path : raw/document_verification/UGC_Fake_Universities_list
+                       _2026-11-20.html
+official_url         : https://www.ugc.gov.in/universitydetails/Fakeunivers
+                       ity
+sha256               : 
+
+source_id            : HV-VER-002
+category             : Document verification
+title                : UGC: Fake Universities, other details (notices and 
+                       letters)
+format               : Web page
+source_type          : official
+current_status       : Live index
+suggested_local_path : raw/document_verification/UGC_Fake_Universities_othe
+                       r_2026-11-20.html
+official_url         : https://www.ugc.gov.in/universitydetails/Fakeunivers
+                       ityother
+sha256               : 
+
+source_id            : HV-VER-003
+category             : Document verification
+title                : National Academic Depository: About
+format               : Web page
+source_type          : official
+current_status       : Live
+suggested_local_path : raw/document_verification/NAD_About_2026-11-20.html
+official_url         : https://nad.gov.in/about.html
+sha256               : 
+
+source_id            : HV-VER-004
+category             : Document verification
+title                : NAD: Verifier page
+format               : Web page
+source_type          : official
+current_status       : Live
+suggested_local_path : raw/document_verification/NAD_Verifier_2026-11-20.ht
+                       ml
+official_url         : https://nad.digilocker.gov.in/Verifier
+sha256               : 
+
+source_id            : HV-VER-005
+category             : Document verification
+title                : NAD User Manual: Academic Institution (Registration 
+                       to Award Data Publication)
+format               : PDF
+source_type          : official
+current_status       : Version label mismatch
+suggested_local_path : raw/document_verification/NAD_User_Manual_Institutio
+                       n.pdf
+official_url         : https://img1.digitallocker.gov.in/nad/assets/user_ma
+                       nual/NationalAcademicDepository_User_Manual_V3.pdf
+sha256               : 
+
+source_id            : HV-VER-006
+category             : Document verification
+title                : National Academic Depository (brief write-up, 
+                       Version 1.0)
+format               : PDF
+source_type          : official
+current_status       : Historical 2020 brief; verify against current NAD 
+                       guidance
+suggested_local_path : raw/document_verification/NAD_Documents_brief_writeu
+                       p _0082020.pdf
+official_url         : https://cdn.digilocker.gov.in/nad/assets/circulars/N
+                       AD_Documents_brief_writeup%20_0082020.pdf
+sha256               : 68D11F1486715E4358ECC8C3097DE0083DB5A54B7AB0553F4924
+                       A3E6D194CF94
+
+source_id            : HV-VER-007
+category             : Document verification
+title                : National Academic Depository: FAQ
+format               : Web page with locally generated summary PDF
+source_type          : official
+current_status       : Live, but questions are missing from the extracted 
+                       text
+suggested_local_path : raw/document_verification/nad_verifier_faq.pdf
+official_url         : https://nad.digilocker.gov.in/faq
+sha256               : FF36CB44C62D013F94BE17E6CEFF3EC01444F625815965857E32
+                       B747B5FCB8E4
+
+source_id            : HV-VER-008
+category             : Document verification
+title                : DigiLocker letter to State Governments and UTs on 
+                       adopting DigiLocker (Rule 9A)
+format               : PDF
+source_type          : official
+current_status       : Historical 2018 communication; check for later 
+                       instructions
+suggested_local_path : raw/document_verification/Letter-to-All-State-Govern
+                       ments-UTs.pdf
+official_url         : https://cdn.digilocker.gov.in/assets/img/circulars/L
+                       etter-to-All-State-Governments-UTs.pdf
+sha256               : 40C93040F6EA8DA9CF19D5FB4BF56EEF5CA21DF9D6FAE10C1B1F
+                       821A273092E0
+
+source_id            : HV-VER-009
+category             : Document verification
+title                : UGC D.O.: Free of cost verification of genuineness 
+                       of educational certificates
+format               : PDF
+source_type          : official
+current_status       : Current at last check
+suggested_local_path : raw/document_verification/6654339_FREE-OF-COST-VERIF
+                       ICATION.pdf
+official_url         : https://www.ugc.gov.in/pdfnews/6654339_FREE-OF-COST-
+                       VERIFICATION.pdf
+sha256               : 0E7A2555C874FC902331CB184A33F786792CD751C90A451109F7
+                       C81DEE3B3876
+
+source_id            : HV-VER-010
+category             : Document verification
+title                : UGC Public Notice: Precautions before enrolling in 
+                       ODL and online programmes
+format               : PDF
+source_type          : official
+current_status       : Newer versions may exist (for example Nov 2024 
+                       copies on university sites)
+suggested_local_path : raw/academic_qualification/7348051_Public-Notice-DEB
+                       .pdf
+official_url         : https://www.ugc.gov.in/pdfnews/7348051_Public-Notice
+                       -DEB.pdf
+sha256               : EC26F6EA53B8A6431AA3291BAA414C14F3A7B9A9FCC284291F59
+                       8845B1CE02F2
+
+source_id            : HV-CRT-001
+category             : Certification requirements
+title                : AWS Certification: Recertification policy
+format               : Web page
+source_type          : official
+current_status       : Current
+suggested_local_path : raw/certifications/AWS_Recertification_Policy_2026-1
+                       1-20.html
+official_url         : https://aws.amazon.com/certification/policies/recert
+                       ification/
+sha256               : 
+
+source_id            : HV-CRT-002
+category             : Certification requirements
+title                : Microsoft Certification: Renew your certification
+format               : Web page
+source_type          : official
+current_status       : Current
+suggested_local_path : raw/certifications/Microsoft_Certification_Renewal_2
+                       026-11-20.html
+official_url         : https://learn.microsoft.com/certifications/renew-you
+                       r-microsoft-certification
+sha256               : 
+
+source_id            : HV-CRT-003
+category             : Certification requirements
+title                : Cisco: Recertification
+format               : Web page
+source_type          : official
+current_status       : Current
+suggested_local_path : raw/certifications/Cisco_Recertification_2026-11-20.
+                       html
+official_url         : https://www.cisco.com/site/us/en/learn/training-cert
+                       ifications/certifications/recertification/index.html
+sha256               : 
+
+source_id            : HV-CRT-004
+category             : Certification requirements
+title                : Google Cloud Certification FAQs
+format               : Web page
+source_type          : official
+current_status       : Current
+suggested_local_path : raw/certifications/GoogleCloud_Certification_FAQ_202
+                       6-11-20.html
+official_url         : https://support.google.com/cloud-certification/answe
+                       r/9438208?hl=en
+sha256               : 
+
+source_id            : HV-CRT-005
+category             : Certification requirements
+title                : About Google Cloud Certifications
+format               : Web page
+source_type          : official
+current_status       : Current
+suggested_local_path : raw/certifications/GoogleCloud_About_Certifications_
+                       2026-11-20.html
+official_url         : https://support.google.com/cloud-certification/answe
+                       r/9750149?hl=en
+sha256               : 
+
+source_id            : HV-INS-001
+category             : Institutional policies
+title                : VTU Regulations Governing the Degree of B.E./B.Tech 
+                       under OBE and CBCS, 2018-19
+format               : PDF
+source_type          : official
+current_status       : Applies to the 2018 scheme
+suggested_local_path : raw/academic_qualification/be201819.pdf
+official_url         : https://vtu.ac.in/wp-content/uploads/2019/03/be20181
+                       9.pdf
+sha256               : F28DFDB2EFA4E67C564A564E78264A0AD22643F15F2A44AD1AC0
+                       D554BEF8F222
+
+source_id            : HV-INS-002
+category             : Institutional policies
+title                : VTU (Award of Bachelor of Engineering/Technology 
+                       Degree) Regulations, 2022
+format               : PDF
+source_type          : official
+current_status       : Applies from 2022-23 admissions
+suggested_local_path : raw/academic_qualification/Regulations-Clr-BE-BTECH-
+                       2022-611-02052023.pdf
+official_url         : https://vtu.ac.in/wp-content/uploads/2023/05/Regulat
+                       ions-Clr-BE-BTECH-2022-611-02052023.pdf
+sha256               : 25DF541313CD207EC12708EBF4B1E713155A7D8B32FC3B82B697
+                       FB4DA49E5C43
+
+source_id            : HV-INS-003
+category             : Institutional policies
+title                : Anna University: Regulations 2021, CBCS, common to 
+                       all B.E./B.Tech full-time programmes
+format               : PDF
+source_type          : official
+current_status       : 2021 regulations; amendments exist
+suggested_local_path : raw/academic_qualification/Undergraduate Programme 
+                       - Academic Regulations 2021.pdf
+official_url         : https://cac.annauniv.edu/aidetails/reg/Approved%20R2
+                       021/Undergraduate%20Programme%20-%20Academic%20Regul
+                       ations%202021.pdf
+sha256               : E9C1FCE16181410431F922E214B248B3C1E9356CE6AB164AF5B2
+                       1FB3835EED5A
+
+source_id            : HV-SYN-001
+category             : Synthetic sample policy
+title                : SYN-POL-001 Sample Hiring Eligibility Policy
+format               : PDF
+source_type          : synthetic
+current_status       : SYNTHETIC. Not an official regulation.
+suggested_local_path : raw/sample_policy/SYNTHETIC_Company_Hiring_Eligibili
+                       ty_Policy.pdf
+official_url         : 
+sha256               : AFC1A4AE4BD2F7A79B4679EFC30C51ACF2EBE5572901DFB6CCF9
+                       70C13584F665
+
+source_id            : HV-SYN-002
+category             : Synthetic sample policy
+title                : SYN-POL-002 Sample Minimum CGPA Policy
+format               : PDF
+source_type          : synthetic
+current_status       : SYNTHETIC. Not an official regulation.
+suggested_local_path : raw/sample_policy/SYNTHETIC_Minimum_CGPA_Policy.pdf
+official_url         : 
+sha256               : D96A116BED4FE06BE52D11E8D6E9588F4416D3881D1EC968C568
+                       EEDBF53EB068
+
+source_id            : HV-SYN-003
+category             : Synthetic sample policy
+title                : SYN-POL-003 Sample Experience Requirement Policy
+format               : PDF
+source_type          : synthetic
+current_status       : SYNTHETIC. Not an official regulation.
+suggested_local_path : raw/sample_policy/SYNTHETIC_Experience_Requirement_P
+                       olicy.pdf
+official_url         : 
+sha256               : 4AD23B96CF38CA9DBEAA4D34C0009884A09DF5AF180530DC1C63
+                       DAA8542908F7
+
+source_id            : HV-SYN-004
+category             : Synthetic sample policy
+title                : SYN-POL-004 Sample Certification Eligibility Policy
+format               : PDF
+source_type          : synthetic
+current_status       : SYNTHETIC. Not an official regulation.
+suggested_local_path : raw/sample_policy/SYNTHETIC_Certification_Eligibilit
+                       y_Policy.pdf
+official_url         : 
+sha256               : 46D35737B631A04E3C865AFC6AC38C5A6DF6DB75441BB65F340F
+                       44C1ED0E5F3D
+
+source_id            : HV-LEAD-001
+category             : Recruitment and HR
+title                : DoPT OM list entry 268
+format               : PDF/Web page
+source_type          : official
+current_status       : UNVERIFIED LEAD - URL reference only; excluded from 
+                       approved collection
+suggested_local_path : 
+official_url         : https://doptcirculars.nic.in/OM/ViewOM.aspx?id=268&h
+                       eadid=2
+sha256               : 
+
+source_id            : HV-LEAD-002
+category             : Recruitment and HR
+title                : DoPT AB-14017/61/2008-Estt (RR), 13 Oct 2015
+format               : PDF/Web page
+source_type          : official
+current_status       : UNVERIFIED LEAD - URL reference only; excluded from 
+                       approved collection
+suggested_local_path : 
+official_url         : https://documents.doptcirculars.nic.in/D2/D02est/AB-
+                       14017_61_2008-Estt.RR-13102015.pdf
+sha256               : 
+
+source_id            : HV-LEAD-003
+category             : Document verification
+title                : NAD brochure (2017)
+format               : PDF/Web page
+source_type          : official
+current_status       : UNVERIFIED LEAD - URL reference only; excluded from 
+                       approved collection
+suggested_local_path : 
+official_url         : https://nad.gov.in/doc/NAD%20BROCHURE%2006.07.17.pdf
+sha256               : 
+
+source_id            : HV-LEAD-004
+category             : Document verification
+title                : NAD agreement between academic institutions and NAD 
+                       (SLA)
+format               : PDF/Web page
+source_type          : official
+current_status       : UNVERIFIED LEAD - URL reference only; excluded from 
+                       approved collection
+suggested_local_path : 
+official_url         : https://nad.gov.in/doc/doc-report/Final%20SLA%20NAD.
+                       pdf
+sha256               : 
+
+source_id            : HV-LEAD-005
+category             : Academic guidelines
+title                : UGC ODL Second Amendment Regulations, 2022
+format               : PDF/Web page
+source_type          : official
+current_status       : UNVERIFIED LEAD - URL reference only; excluded from 
+                       approved collection
+suggested_local_path : 
+official_url         : https://deb.ugc.ac.in/Uploads/Notices_Upload/UGC_202
+                       20720133051_1.pdf
+sha256               : 
+
+source_id            : HV-LEAD-006
+category             : Academic guidelines
+title                : UGC Equivalence Portal FAQ
+format               : PDF/Web page
+source_type          : official
+current_status       : UNVERIFIED LEAD - URL reference only; excluded from 
+                       approved collection
+suggested_local_path : 
+official_url         : https://equivalence.ugc.ac.in/Home/faq
+sha256               : 
+
+source_id            : HV-LEAD-007
+category             : Institutional policies
+title                : VTU B.E./B.Tech CBCS Regulations 2015-16
+format               : PDF/Web page
+source_type          : official
+current_status       : UNVERIFIED LEAD - URL reference only; excluded from 
+                       approved collection
+suggested_local_path : 
+official_url         : https://vtu.ac.in/wp-content/uploads/2019/12/becbcs2
+                       015-16.pdf
+sha256               : 
+
+source_id            : HV-LEAD-008
+category             : Institutional policies
+title                : VTU Regulation B.E./B.Tech (file name 'Final Draft 
+                       copy', 2021)
+format               : PDF/Web page
+source_type          : official
+current_status       : UNVERIFIED LEAD - URL reference only; excluded from 
+                       approved collection
+suggested_local_path : 
+official_url         : https://vtu.ac.in/wp-content/uploads/2021/12/Final-D
+                       raft-copy-Regulation-BE-BTech.pdf
+sha256               : 
+
+source_id            : HV-LEAD-009
+category             : Institutional policies
+title                : SPPU Circular 332-2020: Conversion Equation of CGPA 
+                       to Percentage
+format               : PDF/Web page
+source_type          : official
+current_status       : UNVERIFIED LEAD - URL reference only; excluded from 
+                       approved collection
+suggested_local_path : 
+official_url         : http://sppudocs.unipune.ac.in/sites/circulars/Boards
+                       %20And%20Meetings%20Circulars/Forms/DispForm.aspx?ID
+                       =618
+sha256               : 
+
+source_id            : HV-LEAD-010
+category             : Institutional policies
+title                : Anna University amendment to Regulation 2021 (CBCS) 
+                       for degree, 16 Oct 2023
+format               : PDF/Web page
+source_type          : official
+current_status       : UNVERIFIED LEAD - URL reference only; excluded from 
+                       approved collection
+suggested_local_path : 
+official_url         : https://cac.annauniv.edu/aidetails/ammend/30th%20AC/
+                       01.%20UG%20Amendments%20R2021-16.10.2023.pdf
+sha256               : 
+
+source_id            : HV-ACA-010
+category             : Academic guidelines
+title                : UGC FAQs on recognition, specification, validity 
+                       and equivalence
+format               : PDF
+source_type          : official
+current_status       : Local copy present; original source URL and date 
+                       need verification
+suggested_local_path : raw/academic_qualification/ugc_faqs.pdf
+official_url         : 
+sha256               : D90A1F5A79EA09F1530059E26446CA2BB0A68AC6F43AD597FE79
+                       1CFA03F5C8AD
+
+
+
+
+
+========== EXISTING RAG PYTHON FILES ==========

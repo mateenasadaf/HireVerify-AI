@@ -1,0 +1,2291 @@
+
+========== education_matcher.py ==========
+
+
+"""
+HireVerify AI
+Phase 3.5.2 - Educational Qualification Matching
+
+Compares education-level requirements extracted from a job
+description against a candidate's normalized education profile.
+"""
+
+from typing import Any
+
+from .matching_schemas import (
+    MatchStatus,
+    RequirementCategory,
+    RequirementMatch,
+    RequirementPriority,
+)
+from ..qualification_schemas import CandidateQualificationProfile
+
+
+# --------------------------------------------------
+# EDUCATION LEVEL ALIASES
+# --------------------------------------------------
+
+EDUCATION_LEVEL_ALIASES = {
+    "bachelor": {
+        "bachelor",
+        "undergraduate",
+        "bachelors",
+    },
+    "master": {
+        "master",
+        "postgraduate",
+        "masters",
+    },
+    "doctoral": {
+        "doctoral",
+        "doctorate",
+        "phd",
+    },
+    "associate": {
+        "associate",
+    },
+    "diploma": {
+        "diploma",
+    },
+    "high_school": {
+        "high_school",
+        "secondary",
+    },
+}
+
+
+# --------------------------------------------------
+# NORMALIZATION HELPERS
+# --------------------------------------------------
+
+def normalize_education_level(value: Any) -> str | None:
+    """Normalize an education-level value using explicit aliases."""
+
+    if value is None:
+        return None
+
+    normalized = str(value).strip().lower().replace(" ", "_")
+
+    for canonical, aliases in EDUCATION_LEVEL_ALIASES.items():
+        if normalized == canonical or normalized in aliases:
+            return canonical
+
+    return None
+
+
+def normalize_priority(value: Any) -> RequirementPriority:
+    """Convert the Phase 3.2 priority into the matching priority."""
+
+    value = str(value or "").strip().lower()
+
+    if value == "mandatory":
+        return RequirementPriority.MANDATORY
+
+    if value == "preferred":
+        return RequirementPriority.PREFERRED
+
+    return RequirementPriority.NOT_SPECIFIED
+
+
+# --------------------------------------------------
+# EDUCATION MATCHER
+# --------------------------------------------------
+
+def match_education_requirements(
+    candidate_profile: CandidateQualificationProfile | dict,
+    education_extraction: dict,
+) -> list[RequirementMatch]:
+    """
+    Compare extracted education-level requirements against
+    the candidate's normalized education records.
+
+    Returns one RequirementMatch per extracted requirement.
+
+    An absent job requirement produces no match record.
+    """
+
+    profile = CandidateQualificationProfile.model_validate(
+        candidate_profile
+    )
+
+    if not isinstance(education_extraction, dict):
+        raise TypeError("education_extraction must be a dictionary.")
+
+    requirements = education_extraction.get("requirements", [])
+
+    if not isinstance(requirements, list):
+        raise ValueError(
+            "Education extraction requirements must be a list."
+        )
+
+    extraction_status = education_extraction.get("status")
+
+    # No education requirement means nothing should be evaluated.
+    if extraction_status == "not_specified" or not requirements:
+        return []
+
+    results = []
+
+    for index, requirement in enumerate(requirements, start=1):
+
+        if not isinstance(requirement, dict):
+            continue
+
+        required_level = normalize_education_level(
+            requirement.get("education_level")
+        )
+
+        original_text = (
+            requirement.get("original_text")
+            or requirement.get("matched_text")
+            or requirement.get("education_level")
+            or "Unspecified education requirement"
+        )
+
+        priority = normalize_priority(
+            requirement.get("priority")
+        )
+
+        requirement_id = (
+            f"{profile.candidate_id or 'CANDIDATE'}_"
+            f"{education_extraction.get('job_id', 'JOB')}_"
+            f"EDUCATION_{index:03d}"
+        )
+
+        if required_level is None:
+
+            results.append(
+                RequirementMatch(
+                    requirement_id=requirement_id,
+                    category=RequirementCategory.EDUCATION,
+                    requirement_text=original_text,
+                    normalized_requirement=None,
+                    priority=priority,
+                    status=MatchStatus.NEEDS_REVIEW,
+                    explanation=(
+                        "The education requirement could not be "
+                        "normalized to a supported education level."
+                    ),
+                    warnings=[
+                        "Manual review is required to interpret "
+                        "the job's education requirement."
+                    ],
+                )
+            )
+
+            continue
+
+        matched_records = []
+        uncertain_records = []
+
+        for education in profile.education:
+
+            candidate_level = normalize_education_level(
+                education.degree_level
+            )
+
+            if candidate_level == required_level:
+                matched_records.append(education)
+
+            elif candidate_level is None:
+                # Do not guess the level of an unrecognized degree.
+                if education.original_degree or education.normalized_degree:
+                    uncertain_records.append(education)
+
+        if matched_records:
+
+            sources = [
+                source
+                for education in matched_records
+                for source in education.sources
+            ]
+
+            candidate_values = list(
+                dict.fromkeys(
+                    education.normalized_degree
+                    or education.original_degree
+                    for education in matched_records
+                    if education.normalized_degree
+                    or education.original_degree
+                )
+            )
+
+            status = MatchStatus.MATCHED
+
+            explanation = (
+                f"The candidate has documented education at the "
+                f"required {required_level} level."
+            )
+
+            warnings = []
+
+        elif uncertain_records:
+
+            sources = [
+                source
+                for education in uncertain_records
+                for source in education.sources
+            ]
+
+            candidate_values = list(
+                dict.fromkeys(
+                    education.original_degree
+                    for education in uncertain_records
+                    if education.original_degree
+                )
+            )
+
+            status = MatchStatus.NEEDS_REVIEW
+
+            explanation = (
+                "The candidate has education records, but their "
+                "education level could not be normalized reliably."
+            )
+
+            warnings = [
+                "Do not assume that an unrecognized degree "
+                "satisfies or fails the requirement."
+            ]
+
+        else:
+
+            sources = []
+            candidate_values = []
+
+            status = MatchStatus.NOT_EVIDENCED
+
+            explanation = (
+                f"The candidate profile does not contain documented "
+                f"education at the required {required_level} level."
+            )
+
+            warnings = [
+                "This means the requirement is not evidenced in "
+                "the available profile; it does not establish that "
+                "the candidate lacks the qualification."
+            ]
+
+        results.append(
+            RequirementMatch(
+                requirement_id=requirement_id,
+                category=RequirementCategory.EDUCATION,
+                requirement_text=original_text,
+                normalized_requirement=required_level,
+                priority=priority,
+                status=status,
+                matched_candidate_values=candidate_values,
+                candidate_sources=sources,
+                explanation=explanation,
+                warnings=warnings,
+            )
+        )
+
+    return results
+
+
+========== degree_matcher.py ==========
+
+
+"""
+HireVerify AI
+Phase 3.5.3 - Degree and Specialization Matching
+
+Compares eligible degree-program alternatives from a job
+description against a candidate's normalized education profile.
+
+The eligible degree list is treated as OR logic:
+matching at least one eligible program satisfies the list.
+"""
+
+import re
+from typing import Any
+
+from ..qualification_schemas import CandidateQualificationProfile
+from ..normalization_rules import (
+    SPECIALIZATION_ALIASES,
+    clean_lookup_text,
+)
+from .matching_schemas import (
+    MatchStatus,
+    RequirementCategory,
+    RequirementMatch,
+    RequirementPriority,
+)
+
+
+# --------------------------------------------------
+# DEGREE TYPE NORMALIZATION
+# --------------------------------------------------
+
+DEGREE_TYPE_MAP = {
+    "b.e.": "Bachelor of Engineering",
+    "be": "Bachelor of Engineering",
+    "b.tech": "Bachelor of Technology",
+    "btech": "Bachelor of Technology",
+    "b.sc.": "Bachelor of Science",
+    "bsc": "Bachelor of Science",
+    "bca": "Bachelor of Computer Applications",
+    "m.e.": "Master of Engineering",
+    "me": "Master of Engineering",
+    "m.tech": "Master of Technology",
+    "mtech": "Master of Technology",
+    "m.sc.": "Master of Science",
+    "msc": "Master of Science",
+    "mca": "Master of Computer Applications",
+    "mba": "Master of Business Administration",
+}
+
+
+def normalize_degree_type(value: Any) -> str | None:
+    """Normalize a degree abbreviation to its canonical degree name."""
+
+    if value is None:
+        return None
+
+    cleaned = re.sub(
+        r"\s+",
+        " ",
+        str(value).strip().casefold(),
+    )
+
+    if cleaned in DEGREE_TYPE_MAP:
+        return DEGREE_TYPE_MAP[cleaned]
+
+    # Also accept already-normalized degree names.
+    canonical_names = set(DEGREE_TYPE_MAP.values())
+
+    for canonical in canonical_names:
+        if cleaned == canonical.casefold():
+            return canonical
+
+    return None
+
+
+# --------------------------------------------------
+# SPECIALIZATION NORMALIZATION
+# --------------------------------------------------
+
+def normalize_specialization(value: Any) -> str | None:
+    """Normalize known specialization aliases without fuzzy guessing."""
+
+    if value is None:
+        return None
+
+    cleaned = clean_lookup_text(str(value))
+
+    if not cleaned or cleaned == "not specified":
+        return None
+
+    return SPECIALIZATION_ALIASES.get(
+        cleaned,
+        cleaned,
+    )
+
+
+# --------------------------------------------------
+# PRIORITY NORMALIZATION
+# --------------------------------------------------
+
+def _normalize_priority(value: Any) -> RequirementPriority:
+    value = str(value or "").strip().lower()
+
+    if value == "mandatory":
+        return RequirementPriority.MANDATORY
+
+    if value == "preferred":
+        return RequirementPriority.PREFERRED
+
+    return RequirementPriority.NOT_SPECIFIED
+
+
+# --------------------------------------------------
+# REQUIREMENT NORMALIZATION
+# --------------------------------------------------
+
+def _normalize_degree_requirement(
+    requirement: dict,
+) -> dict:
+    return {
+        "degree_type": normalize_degree_type(
+            requirement.get("degree_type")
+        ),
+        "degree_level": (
+            str(requirement.get("degree_level")).strip().lower()
+            if requirement.get("degree_level")
+            else None
+        ),
+        "specialization": normalize_specialization(
+            requirement.get("specialization")
+        ),
+        "original_text": (
+            requirement.get("original_text")
+            or "Unspecified degree program"
+        ),
+    }
+
+
+# --------------------------------------------------
+# CANDIDATE EDUCATION COMPARISON
+# --------------------------------------------------
+
+def _compare_education_record(
+    education,
+    requirement: dict,
+) -> str:
+    """
+    Return one of:
+    matched, partial, uncertain, or no_match.
+
+    Degree type must match exactly after normalization.
+    A specialization of 'not_specified' is a wildcard.
+    """
+
+    required_degree = requirement["degree_type"]
+    required_specialization = requirement["specialization"]
+
+    candidate_degree = normalize_degree_type(
+        education.normalized_degree
+    )
+
+    candidate_specialization = normalize_specialization(
+        education.normalized_specialization
+    )
+
+    degree_status = str(education.degree_status)
+    specialization_status = str(education.specialization_status)
+
+    degree_unrecognized = (
+        candidate_degree is None
+        and education.original_degree
+    )
+
+    specialization_unrecognized = (
+        candidate_specialization is None
+        and required_specialization is not None
+        and education.original_specialization
+    )
+
+    # Unknown candidate data must not be treated as a definite mismatch.
+    if degree_unrecognized or specialization_unrecognized:
+        return "uncertain"
+
+    if candidate_degree != required_degree:
+        return "no_match"
+
+    # The job accepts any specialization under this degree type.
+    if required_specialization is None:
+        return "matched"
+
+    # The degree matches, but the candidate specialization is absent.
+    if candidate_specialization is None:
+        return "uncertain"
+
+    if candidate_specialization == required_specialization:
+        return "matched"
+
+    # Degree type matches but specialization does not.
+    return "partial"
+
+
+# --------------------------------------------------
+# DEGREE MATCHER
+# --------------------------------------------------
+
+def match_degree_requirements(
+    candidate_profile: CandidateQualificationProfile | dict,
+    degree_extraction: dict[str, Any],
+) -> list[RequirementMatch]:
+    """
+    Match candidate education against eligible degree alternatives.
+
+    Returns one aggregate result for the eligible-degree list.
+
+    MATCHED:
+        At least one eligible degree and specialization match.
+
+    PARTIALLY_MATCHED:
+        A degree type matches but its required specialization does not.
+
+    NEEDS_REVIEW:
+        Candidate or requirement degree information is ambiguous.
+
+    NOT_EVIDENCED:
+        No eligible degree match is present in the supplied profile.
+    """
+
+    profile = CandidateQualificationProfile.model_validate(
+        candidate_profile
+    )
+
+    if not isinstance(degree_extraction, dict):
+        raise TypeError("degree_extraction must be a dictionary.")
+
+    requirements = degree_extraction.get("requirements", [])
+
+    if not isinstance(requirements, list):
+        raise ValueError(
+            "Degree extraction requirements must be a list."
+        )
+
+    extraction_status = degree_extraction.get("status")
+
+    if extraction_status == "not_specified" or not requirements:
+        return []
+
+    if extraction_status == "no_source_text":
+        return []
+
+    normalized_requirements = []
+
+    for requirement in requirements:
+        if not isinstance(requirement, dict):
+            continue
+
+        normalized = _normalize_degree_requirement(requirement)
+
+        # An unrecognized requirement cannot be silently interpreted.
+        if normalized["degree_type"] is None:
+            continue
+
+        normalized_requirements.append(normalized)
+
+    job_id = degree_extraction.get("job_id") or "JOB"
+
+    requirement_id = (
+        f"{profile.candidate_id or 'CANDIDATE'}_"
+        f"{job_id}_DEGREE_001"
+    )
+
+    requirement_text = "; ".join(
+        item["original_text"]
+        for item in requirements
+        if isinstance(item, dict)
+    ) or "Eligible degree programs"
+
+    priority_values = {
+        str(item.get("priority", "unspecified")).lower()
+        for item in requirements
+        if isinstance(item, dict)
+    }
+
+    if priority_values == {"mandatory"}:
+        priority = RequirementPriority.MANDATORY
+    elif priority_values == {"preferred"}:
+        priority = RequirementPriority.PREFERRED
+    else:
+        priority = RequirementPriority.NOT_SPECIFIED
+
+    if not normalized_requirements:
+        return [
+            RequirementMatch(
+                requirement_id=requirement_id,
+                category=RequirementCategory.DEGREE,
+                requirement_text=requirement_text,
+                normalized_requirement=None,
+                priority=priority,
+                status=MatchStatus.NEEDS_REVIEW,
+                explanation=(
+                    "The eligible degree programs could not be "
+                    "normalized reliably."
+                ),
+                warnings=[
+                    "Manual review of the job's degree requirements "
+                    "is required."
+                ],
+            )
+        ]
+
+    matched_records = []
+    partial_records = []
+    uncertain_records = []
+
+    for education in profile.education:
+
+        record_outcomes = [
+            _compare_education_record(education, requirement)
+            for requirement in normalized_requirements
+        ]
+
+        if "matched" in record_outcomes:
+            matched_records.append(education)
+
+        elif "partial" in record_outcomes:
+            partial_records.append(education)
+
+        elif "uncertain" in record_outcomes:
+            uncertain_records.append(education)
+
+    # Keep the original source references for the records used.
+    if matched_records:
+        selected_records = matched_records
+        status = MatchStatus.MATCHED
+
+        explanation = (
+            "At least one of the eligible degree programs matches "
+            "the candidate's normalized education."
+        )
+
+        warnings = []
+
+    elif partial_records:
+        selected_records = partial_records
+        status = MatchStatus.PARTIALLY_MATCHED
+
+        explanation = (
+            "The candidate has a matching degree type, but the "
+            "recorded specialization does not match the listed "
+            "eligible specialization."
+        )
+
+        warnings = [
+            "The candidate should not be treated as fully matching "
+            "this degree requirement without further review."
+        ]
+
+    elif uncertain_records:
+        selected_records = uncertain_records
+        status = MatchStatus.NEEDS_REVIEW
+
+        explanation = (
+            "The candidate has education records, but degree or "
+            "specialization information could not be normalized "
+            "reliably."
+        )
+
+        warnings = [
+            "Manual review is required. Unrecognized qualification "
+            "data must not be treated as a definite mismatch."
+        ]
+
+    else:
+        selected_records = []
+        status = MatchStatus.NOT_EVIDENCED
+
+        explanation = (
+            "No eligible degree program is evidenced in the "
+            "candidate's normalized education profile."
+        )
+
+        warnings = [
+            "This result describes the supplied profile only; "
+            "it does not prove that the candidate lacks the degree."
+        ]
+
+    candidate_values = list(
+        dict.fromkeys(
+            education.normalized_degree
+            or education.original_degree
+            for education in selected_records
+            if education.normalized_degree
+            or education.original_degree
+        )
+    )
+
+    sources = [
+        source
+        for education in selected_records
+        for source in education.sources
+    ]
+
+    normalized_text = " OR ".join(
+        (
+            item["degree_type"]
+            + (
+                f" in {item['specialization']}"
+                if item["specialization"]
+                else ""
+            )
+        )
+        for item in normalized_requirements
+    )
+
+    return [
+        RequirementMatch(
+            requirement_id=requirement_id,
+            category=RequirementCategory.DEGREE,
+            requirement_text=requirement_text,
+            normalized_requirement=normalized_text,
+            priority=priority,
+            status=status,
+            matched_candidate_values=candidate_values,
+            candidate_sources=sources,
+            explanation=explanation,
+            warnings=warnings,
+        )
+    ]
+
+
+========== academic_matcher.py ==========
+
+
+"""
+HireVerify AI
+Phase 3.5.4 - Academic Performance Matching
+
+Compares explicit CGPA, GPA and percentage thresholds
+against normalized candidate academic scores.
+
+Important:
+- CGPA is compared with CGPA, GPA with GPA, and percentage
+  with percentage.
+- Semester SGPA is never treated as overall CGPA.
+- Different scales are compared only when both scales
+  are known or a valid normalized ratio is available.
+- Conflicting candidate scores require human review.
+"""
+
+from typing import Any
+
+from ..qualification_schemas import CandidateQualificationProfile
+from .matching_schemas import (
+    MatchStatus,
+    RequirementCategory,
+    RequirementMatch,
+    RequirementPriority,
+)
+
+
+# --------------------------------------------------
+# METRIC NORMALIZATION
+# --------------------------------------------------
+
+def normalize_academic_metric(value: Any) -> str | None:
+    """Normalize supported academic metric names."""
+
+    if value is None:
+        return None
+
+    value = str(value).strip().casefold()
+
+    aliases = {
+        "cgpa": "CGPA",
+        "cumulative grade point average": "CGPA",
+        "gpa": "GPA",
+        "grade point average": "GPA",
+        "percentage": "percentage",
+        "percent": "percentage",
+        "%": "percentage",
+    }
+
+    return aliases.get(value)
+
+
+def _normalize_priority(value: Any) -> str:
+    value = str(value or "").strip().lower()
+
+    if value in {"mandatory", "preferred"}:
+        return value
+
+    return "not_specified"
+
+
+# --------------------------------------------------
+# SCORE COMPARISON
+# --------------------------------------------------
+
+def _compare_score(
+    candidate_score,
+    required_value: float,
+    required_scale: float | None,
+) -> tuple[str, float | None, float | None]:
+    """
+    Returns:
+        outcome: passed, failed, or uncertain
+        candidate_comparable_value
+        required_comparable_value
+    """
+
+    candidate_value = candidate_score.value
+    candidate_scale = candidate_score.scale_maximum
+
+    if candidate_value is None:
+        return "uncertain", None, None
+
+    if candidate_value < 0 or required_value < 0:
+        return "uncertain", None, None
+
+    # If the requirement specifies a scale, the candidate score
+    # must be comparable using that scale or a valid ratio.
+    if required_scale is not None:
+
+        if required_scale <= 0 or required_value > required_scale:
+            return "uncertain", None, None
+
+        required_ratio = required_value / required_scale
+
+        if candidate_scale is not None:
+
+            if candidate_scale <= 0 or candidate_value > candidate_scale:
+                return "uncertain", None, None
+
+            candidate_ratio = candidate_value / candidate_scale
+
+        elif candidate_score.normalized_ratio is not None:
+
+            candidate_ratio = candidate_score.normalized_ratio
+
+        else:
+            return "uncertain", None, None
+
+        return (
+            "passed" if candidate_ratio >= required_ratio else "failed",
+            candidate_ratio,
+            required_ratio,
+        )
+
+    # If the requirement has no stated scale, compare the
+    # actual values of the same academic metric.
+    if candidate_scale is not None:
+        if candidate_scale <= 0 or candidate_value > candidate_scale:
+            return "uncertain", None, None
+
+    return (
+        "passed" if candidate_value >= required_value else "failed",
+        candidate_value,
+        required_value,
+    )
+
+
+# --------------------------------------------------
+# ACADEMIC REQUIREMENT MATCHER
+# --------------------------------------------------
+
+def match_academic_requirements(
+    candidate_profile: CandidateQualificationProfile | dict,
+    academic_extraction: dict[str, Any],
+) -> list[RequirementMatch]:
+    """
+    Compare extracted academic thresholds against candidate scores.
+
+    Supports:
+        CGPA
+        GPA
+        Percentage
+
+    Returns one RequirementMatch per extracted threshold.
+    """
+
+    profile = CandidateQualificationProfile.model_validate(
+        candidate_profile
+    )
+
+    if not isinstance(academic_extraction, dict):
+        raise TypeError("academic_extraction must be a dictionary.")
+
+    requirements = academic_extraction.get("requirements", [])
+
+    if not isinstance(requirements, list):
+        raise ValueError(
+            "Academic extraction requirements must be a list."
+        )
+
+    extraction_status = academic_extraction.get("status")
+
+    if extraction_status in {"not_specified", "no_source_text"}:
+        return []
+
+    results = []
+
+    job_id = academic_extraction.get("job_id") or "JOB"
+
+    for index, requirement in enumerate(requirements, start=1):
+
+        if not isinstance(requirement, dict):
+            continue
+
+        metric = normalize_academic_metric(
+            requirement.get("metric")
+        )
+
+        original_text = (
+            requirement.get("original_text")
+            or "Unspecified academic threshold"
+        )
+
+        requirement_id = (
+            f"{profile.candidate_id or 'CANDIDATE'}_"
+            f"{job_id}_ACADEMIC_{index:03d}"
+        )
+
+        priority = _normalize_priority(
+            requirement.get("priority")
+        )
+
+        if metric is None:
+            results.append(
+                RequirementMatch(
+                    requirement_id=requirement_id,
+                    category=RequirementCategory.ACADEMIC,
+                    requirement_text=original_text,
+                    priority=priority,
+                    status=MatchStatus.NEEDS_REVIEW,
+                    explanation=(
+                        "The academic metric could not be identified "
+                        "as CGPA, GPA or percentage."
+                    ),
+                    warnings=[
+                        "Manual review of the academic requirement "
+                        "is necessary."
+                    ],
+                )
+            )
+            continue
+
+        required_value = requirement.get("minimum_value")
+        required_scale = requirement.get("scale_maximum")
+
+        if (
+            not isinstance(required_value, (int, float))
+            or required_value < 0
+            or (
+                required_scale is not None
+                and (
+                    not isinstance(required_scale, (int, float))
+                    or required_scale <= 0
+                    or required_value > required_scale
+                )
+            )
+        ):
+            results.append(
+                RequirementMatch(
+                    requirement_id=requirement_id,
+                    category=RequirementCategory.ACADEMIC,
+                    requirement_text=original_text,
+                    normalized_requirement=metric,
+                    priority=priority,
+                    status=MatchStatus.NEEDS_REVIEW,
+                    explanation=(
+                        "The academic threshold contains an invalid "
+                        "or incomplete numeric value."
+                    ),
+                    warnings=[
+                        "Verify the threshold and its scale in "
+                        "the original job description."
+                    ],
+                )
+            )
+            continue
+
+        # Only compare the exact academic metric.
+        # In particular, SGPA must not be substituted for CGPA.
+        candidate_scores = [
+            score
+            for score in profile.academic_scores
+            if normalize_academic_metric(score.metric) == metric
+            and score.semester is None
+        ]
+
+        if not candidate_scores:
+            results.append(
+                RequirementMatch(
+                    requirement_id=requirement_id,
+                    category=RequirementCategory.ACADEMIC,
+                    requirement_text=original_text,
+                    normalized_requirement=(
+                        f"{metric} >= {required_value}"
+                        + (
+                            f"/{required_scale}"
+                            if required_scale is not None
+                            else ""
+                        )
+                    ),
+                    priority=priority,
+                    status=MatchStatus.NOT_EVIDENCED,
+                    explanation=(
+                        f"No overall {metric} score is available "
+                        "in the candidate profile."
+                    ),
+                    warnings=[
+                        "Semester scores and different academic "
+                        "metrics are not substituted for this score."
+                    ],
+                )
+            )
+            continue
+
+        comparisons = [
+            _compare_score(
+                score,
+                float(required_value),
+                float(required_scale) if required_scale is not None else None,
+            )
+            for score in candidate_scores
+        ]
+
+        outcomes = [item[0] for item in comparisons]
+
+        # Conflicting duplicate sources must not be resolved by
+        # simply selecting the highest candidate score.
+        if (
+            "uncertain" in outcomes
+            or len(set(outcomes)) > 1
+        ):
+            status = MatchStatus.NEEDS_REVIEW
+
+            explanation = (
+                "Candidate academic records are incomplete, "
+                "incomparable or conflicting. Human review is required."
+            )
+
+            warnings = [
+                "The matcher did not select the highest score "
+                "to resolve conflicting records automatically."
+            ]
+
+        elif outcomes[0] == "passed":
+            status = MatchStatus.MATCHED
+
+            explanation = (
+                f"The candidate's documented {metric} satisfies "
+                f"the required minimum of {required_value}."
+            )
+
+            warnings = []
+
+        else:
+            status = MatchStatus.NOT_EVIDENCED
+
+            explanation = (
+                f"The documented {metric} is below the required "
+                f"minimum of {required_value}."
+            )
+
+            warnings = [
+                "The available academic evidence does not satisfy "
+                "the stated threshold. This is not an automatic "
+                "hiring rejection."
+            ]
+
+        sources = [
+            score.source
+            for score in candidate_scores
+        ]
+
+        candidate_values = list(
+            dict.fromkeys(
+                score.original_value
+                for score in candidate_scores
+            )
+        )
+
+        results.append(
+            RequirementMatch(
+                requirement_id=requirement_id,
+                category=RequirementCategory.ACADEMIC,
+                requirement_text=original_text,
+                normalized_requirement=(
+                    f"{metric} >= {required_value}"
+                    + (
+                        f"/{required_scale}"
+                        if required_scale is not None
+                        else ""
+                    )
+                ),
+                priority=priority,
+                status=status,
+                matched_candidate_values=candidate_values,
+                candidate_sources=sources,
+                explanation=explanation,
+                warnings=warnings,
+            )
+        )
+
+    return results
+
+
+========== technical_skill_matcher.py ==========
+
+
+"""
+HireVerify AI
+Phase 3.5.4 to 3.5.8
+Mandatory, Preferred and Semantic Technical Skill Matching
+
+Uses the actual output structure of technical_skill_extractor.py.
+
+Matching order:
+1. Exact normalized matching.
+2. Existing skill alias matching.
+3. Semantic similarity for unresolved requirements.
+
+Semantic matches are advisory and always require human review.
+"""
+
+from typing import Any
+
+from ..qualification_schemas import CandidateQualificationProfile
+from ..normalization_rules import (
+    SKILL_ALIASES,
+    clean_lookup_text,
+)
+
+from .matching_schemas import (
+    MatchStatus,
+    RequirementCategory,
+    RequirementMatch,
+    RequirementPriority,
+)
+
+from .semantic_skill_matcher import (
+    find_semantic_skill_match,
+)
+
+
+# --------------------------------------------------
+# SKILL NORMALIZATION
+# --------------------------------------------------
+
+def normalize_skill_name(value: Any) -> str | None:
+    if value is None:
+        return None
+
+    cleaned = clean_lookup_text(str(value))
+
+    if not cleaned:
+        return None
+
+    normalized = SKILL_ALIASES.get(cleaned, cleaned)
+
+    # Canonical lowercase only for PyTorch.
+    if normalized.casefold() == "pytorch":
+        return "pytorch"
+
+    return normalized
+
+
+# --------------------------------------------------
+# PRIORITY NORMALIZATION
+# --------------------------------------------------
+
+def _priority(value: Any) -> RequirementPriority:
+    value = str(value or "").strip().lower()
+
+    if value == "mandatory":
+        return RequirementPriority.MANDATORY
+
+    if value == "preferred":
+        return RequirementPriority.PREFERRED
+
+    return RequirementPriority.NOT_SPECIFIED
+
+
+# --------------------------------------------------
+# MATCHING METHOD IDENTIFICATION
+# --------------------------------------------------
+
+def _matching_method(
+    original_requirement: Any,
+    candidate_records: list,
+) -> str:
+    """
+    Distinguish exact textual matches from alias-based matches.
+    """
+
+    requirement_text = clean_lookup_text(
+        str(original_requirement or "")
+    )
+
+    for record in candidate_records:
+        candidate_text = clean_lookup_text(
+            record.original_name
+        )
+
+        if candidate_text == requirement_text:
+            return "exact"
+
+    return "alias"
+
+
+# --------------------------------------------------
+# SEMANTIC FALLBACK
+# --------------------------------------------------
+
+def _semantic_fallback(
+    normalized_requirement: str,
+    original_text: str,
+    requirement_id: str,
+    category: RequirementCategory,
+    requirement_priority: RequirementPriority,
+    reliable_candidate_records: list,
+) -> RequirementMatch:
+    """
+    Compare an unresolved job skill against documented,
+    reliably normalized candidate skills.
+
+    A semantic similarity result never produces MATCHED.
+    High and moderate similarity require human review.
+    """
+
+    best_result = None
+    best_record = None
+    warnings = []
+
+    for candidate_record in reliable_candidate_records:
+
+        try:
+            semantic_result = find_semantic_skill_match(
+                job_skill=normalized_requirement,
+                candidate_skill=candidate_record.normalized_name,
+            )
+
+        except Exception as exc:
+            warnings.append(
+                "Semantic comparison could not be completed: "
+                f"{type(exc).__name__}."
+            )
+
+            continue
+
+        if (
+            best_result is None
+            or semantic_result["similarity"]
+            > best_result["similarity"]
+        ):
+            best_result = semantic_result
+            best_record = candidate_record
+
+    # If semantic evaluation failed for every candidate skill,
+    # do not silently report that the requirement is absent.
+    if reliable_candidate_records and best_result is None:
+
+        return RequirementMatch(
+            requirement_id=requirement_id,
+            category=category,
+            requirement_text=original_text,
+            normalized_requirement=normalized_requirement,
+            priority=requirement_priority,
+            status=MatchStatus.NEEDS_REVIEW,
+            explanation=(
+                "Semantic skill comparison was unavailable. "
+                "The requirement could not be reliably assessed."
+            ),
+            warnings=warnings + [
+                "Review the candidate's documented skills manually."
+            ],
+            matching_method="uncertain",
+        )
+
+    # No reliable candidate skills are available.
+    if best_result is None:
+
+        return RequirementMatch(
+            requirement_id=requirement_id,
+            category=category,
+            requirement_text=original_text,
+            normalized_requirement=normalized_requirement,
+            priority=requirement_priority,
+            status=MatchStatus.NOT_EVIDENCED,
+            explanation=(
+                f"The candidate profile does not contain documented "
+                f"evidence of {normalized_requirement}."
+            ),
+            warnings=[
+                "Not evidenced does not prove that the candidate "
+                "does not possess this skill."
+            ],
+            matching_method="unmatched",
+        )
+
+    similarity = best_result["similarity"]
+    classification = best_result["classification"]
+
+    # High and moderate similarity are possible matches,
+    # not confirmed qualifications.
+    if classification in {"high", "moderate"}:
+
+        return RequirementMatch(
+            requirement_id=requirement_id,
+            category=category,
+            requirement_text=original_text,
+            normalized_requirement=normalized_requirement,
+            priority=requirement_priority,
+            status=MatchStatus.NEEDS_REVIEW,
+            matched_candidate_values=[
+                best_record.normalized_name
+            ],
+            candidate_sources=[
+                best_record.source
+            ],
+            explanation=(
+                f"Potential semantic relationship identified between "
+                f"the job requirement '{normalized_requirement}' and "
+                f"the candidate skill "
+                f"'{best_record.normalized_name}'. "
+                f"Cosine similarity: {similarity:.4f}. "
+                "This is not a confirmed qualification."
+            ),
+            warnings=[
+                "Semantic similarity does not establish skill "
+                "equivalence or candidate proficiency.",
+                "Human review is required before treating this "
+                "skill as satisfying the requirement."
+            ],
+            matching_method="semantic",
+            semantic_similarity=similarity,
+        )
+
+    # Low similarity does not provide sufficient evidence.
+    return RequirementMatch(
+        requirement_id=requirement_id,
+        category=category,
+        requirement_text=original_text,
+        normalized_requirement=normalized_requirement,
+        priority=requirement_priority,
+        status=MatchStatus.NOT_EVIDENCED,
+        explanation=(
+            f"No sufficiently similar documented candidate skill "
+            f"was identified for {normalized_requirement}. "
+            f"Highest semantic similarity: {similarity:.4f}."
+        ),
+        warnings=[
+            "Not evidenced does not prove that the candidate "
+            "does not possess this skill."
+        ],
+        matching_method="semantic",
+        semantic_similarity=similarity,
+    )
+
+
+# --------------------------------------------------
+# SHARED SKILL MATCHING ENGINE
+# --------------------------------------------------
+
+def _match_skills(
+    candidate_profile: CandidateQualificationProfile | dict,
+    skill_extraction: dict[str, Any],
+    skill_type: str,
+) -> list[RequirementMatch]:
+    """
+    Shared implementation for mandatory and preferred skills.
+
+    skill_type:
+        mandatory
+        preferred
+
+    Produces one RequirementMatch for each job skill requirement.
+    """
+
+    profile = CandidateQualificationProfile.model_validate(
+        candidate_profile
+    )
+
+    if not isinstance(skill_extraction, dict):
+        raise TypeError("skill_extraction must be a dictionary.")
+
+    if skill_type not in {"mandatory", "preferred"}:
+        raise ValueError(
+            "skill_type must be 'mandatory' or 'preferred'."
+        )
+
+    extraction_status = skill_extraction.get("status")
+
+    if extraction_status in {"not_specified", "no_source_text"}:
+        return []
+
+    extraction_key = (
+        "mandatory_skills"
+        if skill_type == "mandatory"
+        else "preferred_skills"
+    )
+
+    extracted_skills = skill_extraction.get(extraction_key, [])
+
+    if not isinstance(extracted_skills, list):
+        raise ValueError(
+            f"{extraction_key} must be a list."
+        )
+
+    if not extracted_skills:
+        return []
+
+    job_id = skill_extraction.get("job_id") or "JOB"
+
+    if skill_type == "mandatory":
+        category = RequirementCategory.MANDATORY_SKILL
+        priority = RequirementPriority.MANDATORY
+        id_prefix = "MANDATORY_SKILL"
+    else:
+        category = RequirementCategory.PREFERRED_SKILL
+        priority = RequirementPriority.PREFERRED
+        id_prefix = "PREFERRED_SKILL"
+
+    results = []
+
+    # Prepare candidate skill lookup while preserving
+    # source-backed records for provenance.
+    candidate_lookup = {}
+
+    for candidate_skill in profile.skills:
+
+        normalized_name = normalize_skill_name(
+            candidate_skill.normalized_name
+        )
+
+        if normalized_name is None:
+            continue
+
+        candidate_lookup.setdefault(
+            normalized_name,
+            [],
+        ).append(candidate_skill)
+
+    # Retain reliably normalized candidate skills for
+    # semantic comparison.
+    reliable_candidate_records = [
+        skill
+        for records in candidate_lookup.values()
+        for skill in records
+        if str(skill.status) in {
+            "normalized",
+            "NormalizationStatus.NORMALIZED",
+        }
+    ]
+
+    # Compare each extracted job requirement separately.
+    for index, requirement in enumerate(
+        extracted_skills,
+        start=1,
+    ):
+
+        if not isinstance(requirement, dict):
+            continue
+
+        original_skill = requirement.get("skill_name")
+
+        normalized_requirement = normalize_skill_name(
+            original_skill
+        )
+
+        original_text = (
+            requirement.get("original_text")
+            or original_skill
+            or "Unspecified technical skill"
+        )
+
+        requirement_priority = _priority(
+            requirement.get("priority")
+        )
+
+        requirement_id = (
+            f"{profile.candidate_id or 'CANDIDATE'}_"
+            f"{job_id}_{id_prefix}_{index:03d}"
+        )
+
+        if normalized_requirement is None:
+
+            results.append(
+                RequirementMatch(
+                    requirement_id=requirement_id,
+                    category=category,
+                    requirement_text=original_text,
+                    priority=requirement_priority,
+                    status=MatchStatus.NEEDS_REVIEW,
+                    explanation=(
+                        "The job skill requirement is empty or "
+                        "could not be normalized."
+                    ),
+                    warnings=[
+                        "Review the original job description "
+                        "to identify the intended skill."
+                    ],
+                    matching_method="uncertain",
+                )
+            )
+
+            continue
+
+        matched_records = candidate_lookup.get(
+            normalized_requirement,
+            [],
+        )
+
+        # A normalized name alone does not establish a reliable
+        # match if the candidate record itself is unrecognized.
+        reliable_records = [
+            item
+            for item in matched_records
+            if str(item.status) in {
+                "normalized",
+                "NormalizationStatus.NORMALIZED",
+            }
+        ]
+
+        uncertain_records = [
+            item
+            for item in matched_records
+            if item not in reliable_records
+        ]
+
+        # --------------------------------------------------
+        # 1. EXACT OR ALIAS MATCHING
+        # --------------------------------------------------
+
+        if reliable_records:
+
+            candidate_values = list(
+                dict.fromkeys(
+                    item.normalized_name
+                    for item in reliable_records
+                )
+            )
+
+            sources = [
+                item.source
+                for item in reliable_records
+            ]
+
+            method = _matching_method(
+                original_skill,
+                reliable_records,
+            )
+
+            results.append(
+                RequirementMatch(
+                    requirement_id=requirement_id,
+                    category=category,
+                    requirement_text=original_text,
+                    normalized_requirement=normalized_requirement,
+                    priority=requirement_priority,
+                    status=MatchStatus.MATCHED,
+                    matched_candidate_values=candidate_values,
+                    candidate_sources=sources,
+                    explanation=(
+                        f"The candidate's documented skills include "
+                        f"{normalized_requirement}."
+                    ),
+                    warnings=[],
+                    matching_method=method,
+                )
+            )
+
+            continue
+
+        # --------------------------------------------------
+        # 2. UNCERTAIN NORMALIZATION
+        # --------------------------------------------------
+
+        if uncertain_records:
+
+            candidate_values = list(
+                dict.fromkeys(
+                    item.original_name
+                    for item in uncertain_records
+                )
+            )
+
+            sources = [
+                item.source
+                for item in uncertain_records
+            ]
+
+            results.append(
+                RequirementMatch(
+                    requirement_id=requirement_id,
+                    category=category,
+                    requirement_text=original_text,
+                    normalized_requirement=normalized_requirement,
+                    priority=requirement_priority,
+                    status=MatchStatus.NEEDS_REVIEW,
+                    matched_candidate_values=candidate_values,
+                    candidate_sources=sources,
+                    explanation=(
+                        f"A possible match for {normalized_requirement} "
+                        "exists, but its normalization status requires review."
+                    ),
+                    warnings=[
+                        "The candidate skill was not treated as a "
+                        "confirmed match because its normalization "
+                        "is uncertain."
+                    ],
+                    matching_method="uncertain",
+                )
+            )
+
+            continue
+
+        # --------------------------------------------------
+        # 3. SEMANTIC FALLBACK
+        # --------------------------------------------------
+
+        results.append(
+            _semantic_fallback(
+                normalized_requirement=normalized_requirement,
+                original_text=original_text,
+                requirement_id=requirement_id,
+                category=category,
+                requirement_priority=requirement_priority,
+                reliable_candidate_records=reliable_candidate_records,
+            )
+        )
+
+    return results
+
+
+# --------------------------------------------------
+# 3.5.5 MANDATORY SKILL MATCHING
+# --------------------------------------------------
+
+def match_mandatory_skills(
+    candidate_profile: CandidateQualificationProfile | dict,
+    skill_extraction: dict[str, Any],
+) -> list[RequirementMatch]:
+    """
+    Match all mandatory technical skills.
+
+    Each mandatory skill is evaluated independently.
+    """
+
+    return _match_skills(
+        candidate_profile=candidate_profile,
+        skill_extraction=skill_extraction,
+        skill_type="mandatory",
+    )
+
+
+# --------------------------------------------------
+# 3.5.6 PREFERRED SKILL MATCHING
+# --------------------------------------------------
+
+def match_preferred_skills(
+    candidate_profile: CandidateQualificationProfile | dict,
+    skill_extraction: dict[str, Any],
+) -> list[RequirementMatch]:
+    """
+    Match all preferred technical skills.
+
+    Preferred skills are reported separately and do not
+    become mandatory requirements.
+    """
+
+    return _match_skills(
+        candidate_profile=candidate_profile,
+        skill_extraction=skill_extraction,
+        skill_type="preferred",
+    )
+
+
+========== certification_matcher.py ==========
+
+
+from typing import Any
+
+from backend.app.qualification.normalization_rules import (
+    CERTIFICATION_ALIASES,
+    clean_lookup_text,
+)
+from backend.app.qualification.qualification_schemas import (
+    CandidateQualificationProfile,
+    NormalizationStatus,
+)
+from backend.app.qualification.matching.matching_schemas import (
+    MatchStatus,
+    RequirementCategory,
+    RequirementMatch,
+    RequirementPriority,
+)
+
+
+
+def normalize_certification_name(value: Any) -> str | None:
+    """
+    Normalize certification names using Phase 3.3 aliases.
+
+    Also recognizes canonical display names, making normalization
+    idempotent for already-normalized candidate certifications.
+    """
+    if value is None:
+        return None
+
+    cleaned = clean_lookup_text(str(value))
+
+    if not cleaned:
+        return None
+
+    canonical = CERTIFICATION_ALIASES.get(cleaned)
+
+    if canonical:
+        return canonical
+
+    # Recognize values that are already canonical.
+    for canonical_name in CERTIFICATION_ALIASES.values():
+        if clean_lookup_text(canonical_name) == cleaned:
+            return canonical_name
+
+    # Preserve unknown names in cleaned form.
+    return cleaned
+
+
+
+def _get_value(item: Any, key: str, default: Any = None) -> Any:
+    """Read a field from either a dictionary or a Pydantic model."""
+    if isinstance(item, dict):
+        return item.get(key, default)
+
+    return getattr(item, key, default)
+
+
+def _enum_value(value: Any) -> str:
+    """Return an enum's value or a string representation."""
+    return str(getattr(value, "value", value))
+
+
+def match_certification_requirements(
+    candidate_profile: CandidateQualificationProfile,
+    certification_extraction: dict[str, Any],
+) -> list[RequirementMatch]:
+    """
+    Compare candidate professional certifications with job
+    certification requirements.
+
+    Recognized canonical names can be matched automatically.
+    Unrecognized candidate certification names require review.
+    """
+    if not isinstance(certification_extraction, dict):
+        raise ValueError(
+            "Certification extraction must be a dictionary."
+        )
+
+    extraction_status = certification_extraction.get("status")
+
+    if extraction_status != "extracted":
+        return []
+
+    requirements = certification_extraction.get("requirements")
+
+    if not isinstance(requirements, list):
+        raise ValueError(
+            "Certification requirements must be provided as a list."
+        )
+
+    if not isinstance(candidate_profile, CandidateQualificationProfile):
+        candidate_profile = CandidateQualificationProfile.model_validate(
+            candidate_profile
+        )
+
+    candidate_certifications = candidate_profile.certifications
+    results: list[RequirementMatch] = []
+
+    for index, requirement in enumerate(requirements, start=1):
+        if not isinstance(requirement, dict):
+            raise ValueError(
+                f"Certification requirement at index {index - 1} "
+                "must be a dictionary."
+            )
+
+        original_name = requirement.get("certification_name")
+
+        if not isinstance(original_name, str) or not original_name.strip():
+            raise ValueError(
+                f"Certification requirement {index} has no valid "
+                "certification_name."
+            )
+
+        normalized_requirement = normalize_certification_name(
+            original_name
+        )
+
+        if normalized_requirement is None:
+            raise ValueError(
+                f"Certification requirement {index} could not be normalized."
+            )
+
+        priority_value = requirement.get("priority", "unspecified")
+
+        try:
+            priority = RequirementPriority(priority_value)
+        except ValueError:
+            priority = RequirementPriority.NOT_SPECIFIED
+
+        matched_certifications = []
+        uncertain_certifications = []
+
+        for certification in candidate_certifications:
+            candidate_name = _get_value(
+                certification,
+                "normalized_name",
+            )
+
+            candidate_status = _enum_value(
+                _get_value(certification, "status", "")
+            )
+
+            if not candidate_name:
+                continue
+
+            candidate_normalized = normalize_certification_name(
+                candidate_name
+            )
+
+            if candidate_normalized != normalized_requirement:
+                continue
+
+            if candidate_status == NormalizationStatus.NORMALIZED.value:
+                matched_certifications.append(certification)
+
+            else:
+                uncertain_certifications.append(certification)
+
+        matched_values = []
+        candidate_sources = []
+        warnings = []
+
+        if matched_certifications:
+            status = MatchStatus.MATCHED
+
+            for certification in matched_certifications:
+                matched_values.append(
+                    _get_value(certification, "original_name")
+                    or _get_value(certification, "normalized_name")
+                )
+
+                source = _get_value(certification, "source")
+
+                if source is not None:
+                    candidate_sources.append(source)
+
+            explanation = (
+                "A recognized candidate certification matches the "
+                "job requirement after canonical normalization."
+            )
+
+        elif uncertain_certifications:
+            status = MatchStatus.NEEDS_REVIEW
+
+            for certification in uncertain_certifications:
+                matched_values.append(
+                    _get_value(certification, "original_name")
+                    or _get_value(certification, "normalized_name")
+                )
+
+                source = _get_value(certification, "source")
+
+                if source is not None:
+                    candidate_sources.append(source)
+
+                warnings.extend(
+                    _get_value(certification, "warnings", []) or []
+                )
+
+            explanation = (
+                "A candidate certification has a similar normalized "
+                "name, but its certification identity is unrecognized "
+                "and requires manual review."
+            )
+
+            warnings.append(
+                "Do not treat an unrecognized certification as a "
+                "confirmed match without verification."
+            )
+
+        else:
+            status = MatchStatus.NOT_EVIDENCED
+
+            explanation = (
+                "No matching professional certification was found "
+                "in the candidate qualification profile."
+            )
+
+        results.append(
+            RequirementMatch(
+                requirement_id=f"CERT-{index:03d}",
+                category=RequirementCategory.CERTIFICATION,
+                requirement_text=requirement.get(
+                    "original_text",
+                    original_name,
+                ),
+                normalized_requirement=normalized_requirement,
+                priority=priority,
+                status=status,
+                matched_candidate_values=matched_values,
+                candidate_sources=candidate_sources,
+                explanation=explanation,
+                warnings=warnings,
+            )
+        )
+
+    return results
+
+
+def match_mandatory_certifications(
+    candidate_profile: CandidateQualificationProfile,
+    certification_extraction: dict[str, Any],
+) -> list[RequirementMatch]:
+    """Return only mandatory certification requirement matches."""
+    return [
+        result
+        for result in match_certification_requirements(
+            candidate_profile,
+            certification_extraction,
+        )
+        if _enum_value(result.priority) == RequirementPriority.MANDATORY.value
+    ]
+
+
+def match_preferred_certifications(
+    candidate_profile: CandidateQualificationProfile,
+    certification_extraction: dict[str, Any],
+) -> list[RequirementMatch]:
+    """Return only preferred certification requirement matches."""
+    return [
+        result
+        for result in match_certification_requirements(
+            candidate_profile,
+            certification_extraction,
+        )
+        if _enum_value(result.priority) == RequirementPriority.PREFERRED.value
+    ]
+
+
+========== experience_matcher.py ==========
+
+
+from typing import Any
+
+from backend.app.qualification.qualification_schemas import (
+    CandidateQualificationProfile,
+    NormalizationStatus,
+)
+from backend.app.qualification.matching.matching_schemas import (
+    MatchStatus,
+    RequirementCategory,
+    RequirementMatch,
+    RequirementPriority,
+)
+
+
+def _get_value(item: Any, key: str, default: Any = None) -> Any:
+    """Read a field from either a dictionary or a Pydantic model."""
+    if isinstance(item, dict):
+        return item.get(key, default)
+
+    return getattr(item, key, default)
+
+
+def _enum_value(value: Any) -> str:
+    """Return an enum's value or a string representation."""
+    return str(getattr(value, "value", value))
+
+
+def _candidate_duration_label(experience: Any) -> str:
+    """Return the original candidate duration for reporting."""
+    original = _get_value(experience, "original_duration")
+
+    if original:
+        return str(original)
+
+    minimum = _get_value(experience, "minimum_years")
+
+    if minimum is not None:
+        return f"{minimum} years"
+
+    return "Unspecified duration"
+
+
+def match_experience_requirements(
+    candidate_profile: CandidateQualificationProfile,
+    experience_extraction: dict[str, Any],
+) -> list[RequirementMatch]:
+    """
+    Compare candidate experience records with explicit job
+    experience-duration requirements.
+
+    The matcher does not sum multiple experience records because
+    employment dates and possible overlaps are not available.
+    """
+    if not isinstance(experience_extraction, dict):
+        raise ValueError(
+            "Experience extraction must be a dictionary."
+        )
+
+    if experience_extraction.get("status") != "extracted":
+        return []
+
+    requirements = experience_extraction.get("requirements")
+
+    if not isinstance(requirements, list):
+        raise ValueError(
+            "Experience requirements must be provided as a list."
+        )
+
+    if not isinstance(candidate_profile, CandidateQualificationProfile):
+        candidate_profile = CandidateQualificationProfile.model_validate(
+            candidate_profile
+        )
+
+    candidate_experiences = candidate_profile.experience
+    results: list[RequirementMatch] = []
+
+    for index, requirement in enumerate(requirements, start=1):
+        if not isinstance(requirement, dict):
+            raise ValueError(
+                f"Experience requirement at index {index - 1} "
+                "must be a dictionary."
+            )
+
+        minimum_years = requirement.get("minimum_years")
+
+        if (
+            not isinstance(minimum_years, (int, float))
+            or isinstance(minimum_years, bool)
+            or minimum_years < 0
+        ):
+            raise ValueError(
+                f"Experience requirement {index} has an invalid "
+                "minimum_years value."
+            )
+
+        experience_type = str(
+            requirement.get("experience_type", "general")
+        ).strip().casefold()
+
+        if not experience_type:
+            experience_type = "general"
+
+        priority_value = requirement.get(
+            "priority",
+            "unspecified",
+        )
+
+        try:
+            priority = RequirementPriority(priority_value)
+        except ValueError:
+            priority = RequirementPriority.NOT_SPECIFIED
+
+        normalized_records = []
+        uncertain_records = []
+        unrecognized_records = []
+
+        for experience in candidate_experiences:
+            candidate_status = _enum_value(
+                _get_value(experience, "status", "")
+            )
+
+            if candidate_status == NormalizationStatus.MISSING.value:
+                continue
+
+            if candidate_status == NormalizationStatus.UNRECOGNIZED.value:
+                unrecognized_records.append(experience)
+                continue
+
+            if candidate_status != NormalizationStatus.NORMALIZED.value:
+                uncertain_records.append(experience)
+                continue
+
+            candidate_minimum = _get_value(
+                experience,
+                "minimum_years",
+            )
+            candidate_maximum = _get_value(
+                experience,
+                "maximum_years",
+            )
+
+            if candidate_minimum is None:
+                uncertain_records.append(experience)
+                continue
+
+            normalized_records.append(
+                (
+                    experience,
+                    float(candidate_minimum),
+                    (
+                        float(candidate_maximum)
+                        if candidate_maximum is not None
+                        else None
+                    ),
+                )
+            )
+
+        confirmed_records = []
+        threshold_uncertain_records = []
+        below_threshold_records = []
+
+        for experience, candidate_minimum, candidate_maximum in normalized_records:
+
+            if candidate_minimum >= float(minimum_years):
+                confirmed_records.append(experience)
+
+            elif (
+                candidate_maximum is not None
+                and candidate_maximum >= float(minimum_years)
+            ):
+                threshold_uncertain_records.append(experience)
+
+            elif _get_value(experience, "is_at_least", False):
+                # For example, 2+ years may satisfy a 3-year
+                # requirement, but the available evidence does
+                # not confirm that it does.
+                threshold_uncertain_records.append(experience)
+
+            else:
+                below_threshold_records.append(experience)
+
+        relevant_records = (
+            confirmed_records
+            or threshold_uncertain_records
+            or unrecognized_records
+            or uncertain_records
+        )
+
+        matched_values = []
+        candidate_sources = []
+        warnings = []
+
+        for experience in relevant_records:
+            matched_values.append(
+                _candidate_duration_label(experience)
+            )
+
+            source = _get_value(experience, "source")
+
+            if source is not None:
+                candidate_sources.append(source)
+
+            warnings.extend(
+                _get_value(experience, "warnings", []) or []
+            )
+
+        if confirmed_records and experience_type == "general":
+            status = MatchStatus.MATCHED
+
+            explanation = (
+                "The candidate has a normalized experience duration "
+                "whose confirmed lower bound meets the job's minimum "
+                "experience requirement."
+            )
+
+        elif confirmed_records and experience_type != "general":
+            status = MatchStatus.NEEDS_REVIEW
+
+            explanation = (
+                "The candidate's experience duration meets the "
+                "minimum threshold, but the job requires "
+                f"{experience_type} experience. The current candidate "
+                "profile does not explicitly verify experience relevance."
+            )
+
+            warnings.append(
+                "Experience relevance cannot be confirmed from duration "
+                "and role metadata alone."
+            )
+
+        elif threshold_uncertain_records:
+            status = MatchStatus.NEEDS_REVIEW
+
+            explanation = (
+                "The candidate's recorded experience range or minimum "
+                "duration could meet the job's threshold, but the "
+                "available evidence does not guarantee it."
+            )
+
+        elif unrecognized_records or uncertain_records:
+            status = MatchStatus.NEEDS_REVIEW
+
+            explanation = (
+                "Candidate experience evidence exists, but its duration "
+                "could not be reliably normalized."
+            )
+
+        elif len(below_threshold_records) > 1:
+            status = MatchStatus.NEEDS_REVIEW
+
+            for experience in below_threshold_records:
+                matched_values.append(
+                    _candidate_duration_label(experience)
+                )
+
+                source = _get_value(experience, "source")
+
+                if source is not None:
+                    candidate_sources.append(source)
+
+            explanation = (
+                "Multiple candidate experience records were found, "
+                "but their durations cannot safely be added because "
+                "employment dates and overlapping periods are unavailable."
+            )
+
+            warnings.append(
+                "Manual review is required to determine total "
+                "non-overlapping work experience."
+            )
+
+        else:
+            status = MatchStatus.NOT_EVIDENCED
+
+            explanation = (
+                "No candidate experience evidence was found that "
+                "meets the required minimum duration."
+            )
+
+            if below_threshold_records:
+                for experience in below_threshold_records:
+                    matched_values.append(
+                        _candidate_duration_label(experience)
+                    )
+
+                    source = _get_value(experience, "source")
+
+                    if source is not None:
+                        candidate_sources.append(source)
+
+                explanation = (
+                    "The available candidate experience records have "
+                    "durations below the job's minimum requirement."
+                )
+
+        requirement_text = requirement.get(
+            "original_text",
+            f"Minimum {minimum_years} years of experience",
+        )
+
+        results.append(
+            RequirementMatch(
+                requirement_id=f"EXP-{index:03d}",
+                category=RequirementCategory.EXPERIENCE,
+                requirement_text=requirement_text,
+                normalized_requirement=(
+                    f"Minimum {float(minimum_years):g} years; "
+                    f"type: {experience_type}"
+                ),
+                priority=priority,
+                status=status,
+                matched_candidate_values=matched_values,
+                candidate_sources=candidate_sources,
+                explanation=explanation,
+                warnings=warnings,
+            )
+        )
+
+    return results
+
+
+def match_mandatory_experience(
+    candidate_profile: CandidateQualificationProfile,
+    experience_extraction: dict[str, Any],
+) -> list[RequirementMatch]:
+    """Return only mandatory experience requirement matches."""
+    return [
+        result
+        for result in match_experience_requirements(
+            candidate_profile,
+            experience_extraction,
+        )
+        if _enum_value(result.priority) == RequirementPriority.MANDATORY.value
+    ]
+
+
+def match_preferred_experience(
+    candidate_profile: CandidateQualificationProfile,
+    experience_extraction: dict[str, Any],
+) -> list[RequirementMatch]:
+    """Return only preferred experience requirement matches."""
+    return [
+        result
+        for result in match_experience_requirements(
+            candidate_profile,
+            experience_extraction,
+        )
+        if _enum_value(result.priority) == RequirementPriority.PREFERRED.value
+    ]
+

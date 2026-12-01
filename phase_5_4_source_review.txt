@@ -1,0 +1,5517 @@
+﻿ HIREVERIFY AI - PHASE 5.4 SOURCE REVIEW 
+
+
+==================================================
+FILE: backend\app\qualification\candidate_profile_builder.py
+==================================================
+
+"""Build and validate consolidated candidate qualification profiles."""
+
+from typing import Optional
+
+from pydantic import ValidationError
+
+from .qualification_normalizer import normalize_candidate_qualifications
+from .qualification_schemas import CandidateQualificationProfile
+
+
+DOCUMENT_TYPES = {"resume", "transcript", "certificate"}
+
+
+def build_candidate_profile(
+    resume_document: Optional[dict] = None,
+    transcript_document: Optional[dict] = None,
+    certificate_document: Optional[dict] = None,
+    expected_candidate_id: Optional[str] = None,
+) -> CandidateQualificationProfile:
+    """Build a profile from whichever structured documents are available."""
+
+    supplied_documents = {
+        "resume": resume_document,
+        "transcript": transcript_document,
+        "certificate": certificate_document,
+    }
+
+    profile = normalize_candidate_qualifications(
+        resume_document=resume_document,
+        transcript_document=transcript_document,
+        certificate_document=certificate_document,
+    )
+
+    # Report missing inputs instead of silently treating them as complete.
+    for document_type, document in supplied_documents.items():
+        if document is None:
+            profile.warnings.append(
+                f"Missing source document: {document_type}."
+            )
+
+    # Check every supplied document's metadata against the expected ID.
+    if expected_candidate_id:
+        for document_type, document in supplied_documents.items():
+            if document is None:
+                continue
+
+            metadata = document.get("metadata", {})
+            metadata = metadata if isinstance(metadata, dict) else {}
+            document_candidate_id = metadata.get("candidate_id")
+
+            if document_candidate_id and document_candidate_id != expected_candidate_id:
+                profile.warnings.append(
+                    f"Candidate ID mismatch in {document_type}: "
+                    f"expected {expected_candidate_id}, "
+                    f"found {document_candidate_id}."
+                )
+
+        if not profile.candidate_id:
+            profile.candidate_id = expected_candidate_id
+            profile.warnings.append(
+                "Candidate ID was taken from the input filename because "
+                "the structured documents did not provide one."
+            )
+
+    return profile
+
+
+def validate_candidate_profile(
+    profile: CandidateQualificationProfile,
+    expected_candidate_id: Optional[str] = None,
+) -> list[str]:
+    """Return validation errors. An empty list means structural checks passed."""
+
+    errors: list[str] = []
+
+    # Revalidate through Pydantic, even if the input is already a model.
+    try:
+        CandidateQualificationProfile.model_validate(
+            profile.model_dump(mode="python")
+        )
+    except ValidationError as exc:
+        errors.append(f"Pydantic validation failed: {exc}")
+
+    if expected_candidate_id and profile.candidate_id != expected_candidate_id:
+        errors.append(
+            f"Profile candidate_id mismatch: expected "
+            f"{expected_candidate_id}, found {profile.candidate_id}."
+        )
+
+    invalid_document_types = (
+        set(profile.source_document_types) - DOCUMENT_TYPES
+    )
+    if invalid_document_types:
+        errors.append(
+            "Unsupported source document types: "
+            + ", ".join(sorted(invalid_document_types))
+        )
+
+    # Each education record must retain at least one source reference.
+    for index, education in enumerate(profile.education):
+        if not education.sources:
+            errors.append(
+                f"Education record {index} has no source references."
+            )
+
+    # Each skill, score, experience record and certification must retain
+    # its source reference.
+    source_backed_groups = {
+        "skill": profile.skills,
+        "academic score": profile.academic_scores,
+        "experience": profile.experience,
+        "certification": profile.certifications,
+    }
+
+    for group_name, records in source_backed_groups.items():
+        for index, record in enumerate(records):
+            if not record.source.document_type or not record.source.field_path:
+                errors.append(
+                    f"{group_name.title()} record {index} has incomplete "
+                    "source information."
+                )
+
+    return errors
+
+
+
+==================================================
+FILE: backend\app\qualification\qualification_normalizer.py
+==================================================
+
+import re
+from typing import Any, Optional
+
+from .normalization_rules import (
+    CERTIFICATION_ALIASES,
+    DEGREE_PATTERNS,
+    SKILL_ALIASES,
+    SPECIALIZATION_ALIASES,
+    clean_lookup_text,
+)
+
+from .qualification_schemas import (
+    CandidateQualificationProfile,
+    NormalizationStatus,
+    NormalizedAcademicScore,
+    NormalizedCertification,
+    NormalizedEducation,
+    NormalizedExperience,
+    NormalizedSkill,
+    SourceOrigin,
+)
+
+
+# =========================================================
+# DOCUMENT HELPERS
+# =========================================================
+
+def _as_document_parts(
+    document: Optional[dict],
+) -> tuple[dict, dict]:
+
+    if not isinstance(document, dict):
+        return {}, {}
+
+    metadata = document.get("metadata", {})
+    data = document.get("data", document)
+
+    return (
+        metadata if isinstance(metadata, dict) else {},
+        data if isinstance(data, dict) else {},
+    )
+
+
+def _source(
+    metadata: dict,
+    document_type: str,
+    field_path: str,
+) -> SourceOrigin:
+
+    return SourceOrigin(
+        document_type=document_type,
+        field_path=field_path,
+        source_file=metadata.get("source_file"),
+    )
+
+
+# =========================================================
+# 3.3.2 DEGREE NORMALIZATION
+# =========================================================
+
+def normalize_degree(value: Optional[str]) -> dict:
+
+    if value is None or not str(value).strip():
+
+        return {
+            "original_degree": value,
+            "normalized_degree": None,
+            "degree_level": None,
+            "degree_status": NormalizationStatus.MISSING,
+            "original_specialization": None,
+            "normalized_specialization": None,
+            "specialization_status": NormalizationStatus.MISSING,
+        }
+
+    original = str(value).strip()
+
+    candidate = re.sub(r"\s+", " ", original)
+
+    for pattern, canonical_degree, level in DEGREE_PATTERNS:
+
+        match = re.match(
+            pattern,
+            candidate,
+            flags=re.IGNORECASE,
+        )
+
+        if match:
+
+            remainder = candidate[match.end():].strip()
+
+            remainder = re.sub(
+                r"^(?:in|of)\s+",
+                "",
+                remainder,
+                flags=re.IGNORECASE,
+            )
+
+            remainder = remainder.lstrip(" -,:").strip()
+
+            normalized_spec, spec_status = normalize_specialization(
+                remainder or None
+            )
+
+            return {
+                "original_degree": original,
+                "normalized_degree": canonical_degree,
+                "degree_level": level,
+                "degree_status": NormalizationStatus.NORMALIZED,
+                "original_specialization": remainder or None,
+                "normalized_specialization": normalized_spec,
+                "specialization_status": spec_status,
+            }
+
+    # Preserve unfamiliar degree names instead of guessing.
+    return {
+        "original_degree": original,
+        "normalized_degree": original,
+        "degree_level": None,
+        "degree_status": NormalizationStatus.UNRECOGNIZED,
+        "original_specialization": None,
+        "normalized_specialization": None,
+        "specialization_status": NormalizationStatus.MISSING,
+    }
+
+
+# =========================================================
+# 3.3.3 SPECIALIZATION NORMALIZATION
+# =========================================================
+
+def normalize_specialization(
+    value: Optional[str],
+) -> tuple[Optional[str], NormalizationStatus]:
+
+    if value is None or not str(value).strip():
+
+        return None, NormalizationStatus.MISSING
+
+    original = str(value).strip()
+
+    key = clean_lookup_text(original)
+
+    canonical = SPECIALIZATION_ALIASES.get(key)
+
+    if canonical:
+
+        return canonical, NormalizationStatus.NORMALIZED
+
+    return original, NormalizationStatus.UNRECOGNIZED
+
+
+# =========================================================
+# 3.3.4 TECHNICAL SKILL NORMALIZATION
+# =========================================================
+
+def normalize_skill(
+    value: Optional[str],
+    source: SourceOrigin,
+) -> Optional[NormalizedSkill]:
+
+    if value is None or not str(value).strip():
+        return None
+
+    original = str(value).strip()
+
+    canonical = SKILL_ALIASES.get(
+        clean_lookup_text(original)
+    )
+
+    if canonical:
+
+        return NormalizedSkill(
+            original_name=original,
+            normalized_name=canonical,
+            status=NormalizationStatus.NORMALIZED,
+            source=source,
+        )
+
+    return NormalizedSkill(
+        original_name=original,
+        normalized_name=original,
+        status=NormalizationStatus.UNRECOGNIZED,
+        source=source,
+        warnings=[
+            "No canonical alias is configured; original skill name was preserved."
+        ],
+    )
+
+
+# =========================================================
+# 3.3.5 ACADEMIC SCORE NORMALIZATION
+# =========================================================
+
+def normalize_academic_score(
+    value: Any,
+    metric: str = "cgpa",
+    scale_maximum: Optional[float] = None,
+    source: Optional[SourceOrigin] = None,
+    semester: Optional[int] = None,
+) -> NormalizedAcademicScore:
+
+    original = "" if value is None else str(value).strip()
+
+    metric_clean = metric.strip().casefold()
+
+    source = source or SourceOrigin(
+        document_type="unknown",
+        field_path="unknown",
+    )
+
+    if value is None or original == "":
+
+        return NormalizedAcademicScore(
+            original_value=original,
+            metric=metric_clean,
+            status=NormalizationStatus.MISSING,
+            source=source,
+            semester=semester,
+        )
+
+    warnings = []
+
+    parsed_value = None
+    parsed_scale = scale_maximum
+
+    if isinstance(value, (int, float)):
+
+        parsed_value = float(value)
+
+    else:
+
+        text = original.replace(",", "")
+
+        percent_match = re.search(
+            r"(\d+(?:\.\d+)?)\s*%",
+            text,
+        )
+
+        fraction_match = re.search(
+            r"(\d+(?:\.\d+)?)\s*(?:/|out of)\s*(\d+(?:\.\d+)?)",
+            text,
+            flags=re.IGNORECASE,
+        )
+
+        number_match = re.search(
+            r"\d+(?:\.\d+)?",
+            text,
+        )
+
+        if percent_match:
+
+            parsed_value = float(percent_match.group(1))
+            parsed_scale = 100.0
+            metric_clean = "percentage"
+
+        elif fraction_match:
+
+            parsed_value = float(fraction_match.group(1))
+            parsed_scale = float(fraction_match.group(2))
+
+        elif number_match:
+
+            parsed_value = float(number_match.group(0))
+
+    # The existing extraction schema constrains CGPA and SGPA to 0-10.
+    if parsed_scale is None and metric_clean in {"cgpa", "sgpa"}:
+
+        parsed_scale = 10.0
+
+        warnings.append(
+            "Scale inferred as 10 from the existing extraction schema."
+        )
+
+    elif parsed_scale is None and metric_clean == "percentage":
+
+        parsed_scale = 100.0
+
+    if parsed_value is None:
+
+        warnings.append("Could not parse the academic score.")
+
+        status = NormalizationStatus.UNRECOGNIZED
+        ratio = None
+
+    elif parsed_scale is not None and parsed_value > parsed_scale:
+
+        warnings.append(
+            "Score exceeds the supplied or inferred scale maximum."
+        )
+
+        status = NormalizationStatus.UNRECOGNIZED
+        ratio = None
+
+    elif parsed_scale is not None:
+
+        ratio = parsed_value / parsed_scale
+        status = NormalizationStatus.NORMALIZED
+
+    else:
+
+        ratio = None
+        status = NormalizationStatus.PARTIALLY_NORMALIZED
+
+        warnings.append(
+            "Score retained, but no scale was supplied; "
+            "cross-scale comparison is unavailable."
+        )
+
+    return NormalizedAcademicScore(
+        original_value=original,
+        metric=metric_clean,
+        value=parsed_value,
+        scale_maximum=parsed_scale,
+        normalized_ratio=ratio,
+        semester=semester,
+        status=status,
+        source=source,
+        warnings=warnings,
+    )
+
+
+# =========================================================
+# 3.3.6 EXPERIENCE NORMALIZATION
+# =========================================================
+
+def _to_years(
+    amount: float,
+    unit: str,
+) -> float:
+
+    if unit.casefold().startswith(("month", "mo")):
+
+        return amount / 12.0
+
+    return amount
+
+
+def normalize_experience_duration(
+    duration: Optional[str],
+    source: Optional[SourceOrigin] = None,
+    role: Optional[str] = None,
+    company: Optional[str] = None,
+) -> NormalizedExperience:
+
+    source = source or SourceOrigin(
+        document_type="unknown",
+        field_path="unknown",
+    )
+
+    original = (
+        str(duration).strip()
+        if duration is not None
+        else None
+    )
+
+    if not original:
+
+        return NormalizedExperience(
+            role=role,
+            company=company,
+            original_duration=original,
+            status=NormalizationStatus.MISSING,
+            source=source,
+        )
+
+    text = original.casefold().replace(",", " ")
+
+    # Example: 2-3 years or 2 to 3 years
+    range_match = re.search(
+        r"(\d+(?:\.\d+)?)\s*(?:-|to)\s*"
+        r"(\d+(?:\.\d+)?)\s*"
+        r"(years?|yrs?|months?|mos?)",
+        text,
+    )
+
+    if range_match:
+
+        unit = range_match.group(3)
+
+        low = _to_years(
+            float(range_match.group(1)),
+            unit,
+        )
+
+        high = _to_years(
+            float(range_match.group(2)),
+            unit,
+        )
+
+        if high < low:
+
+            return NormalizedExperience(
+                role=role,
+                company=company,
+                original_duration=original,
+                status=NormalizationStatus.UNRECOGNIZED,
+                source=source,
+                warnings=[
+                    "Experience range has a maximum below its minimum."
+                ],
+            )
+
+        return NormalizedExperience(
+            role=role,
+            company=company,
+            original_duration=original,
+            minimum_years=low,
+            maximum_years=high,
+            status=NormalizationStatus.NORMALIZED,
+            source=source,
+        )
+
+    # Example: 2+ years
+    plus_match = re.search(
+        r"(\d+(?:\.\d+)?)\s*\+\s*"
+        r"(years?|yrs?|months?|mos?)",
+        text,
+    )
+
+    if plus_match:
+
+        low = _to_years(
+            float(plus_match.group(1)),
+            plus_match.group(2),
+        )
+
+        return NormalizedExperience(
+            role=role,
+            company=company,
+            original_duration=original,
+            minimum_years=low,
+            maximum_years=None,
+            is_at_least=True,
+            status=NormalizationStatus.NORMALIZED,
+            source=source,
+        )
+
+    # Examples: 18 months, 1 year 6 months
+    parts = re.findall(
+        r"(\d+(?:\.\d+)?)\s*"
+        r"(years?|yrs?|months?|mos?)",
+        text,
+    )
+
+    if parts:
+
+        total = sum(
+            _to_years(float(amount), unit)
+            for amount, unit in parts
+        )
+
+        return NormalizedExperience(
+            role=role,
+            company=company,
+            original_duration=original,
+            minimum_years=total,
+            maximum_years=total,
+            status=NormalizationStatus.NORMALIZED,
+            source=source,
+        )
+
+    return NormalizedExperience(
+        role=role,
+        company=company,
+        original_duration=original,
+        status=NormalizationStatus.UNRECOGNIZED,
+        source=source,
+        warnings=[
+            "Could not interpret the experience duration; "
+            "original text was preserved."
+        ],
+    )
+
+
+# =========================================================
+# 3.3.7 PROFESSIONAL CERTIFICATION NORMALIZATION
+# =========================================================
+
+def normalize_certification_name(
+    value: Optional[str],
+    source: Optional[SourceOrigin] = None,
+) -> Optional[NormalizedCertification]:
+
+    if value is None or not str(value).strip():
+        return None
+
+    original = str(value).strip()
+
+    canonical = CERTIFICATION_ALIASES.get(
+        clean_lookup_text(original)
+    )
+
+    source = source or SourceOrigin(
+        document_type="unknown",
+        field_path="unknown",
+    )
+
+    if canonical:
+
+        return NormalizedCertification(
+            original_name=original,
+            normalized_name=canonical,
+            status=NormalizationStatus.NORMALIZED,
+            source=source,
+        )
+
+    return NormalizedCertification(
+        original_name=original,
+        normalized_name=original,
+        status=NormalizationStatus.UNRECOGNIZED,
+        source=source,
+        warnings=[
+            "No canonical certification alias is configured; "
+            "original name was preserved."
+        ],
+    )
+
+
+# =========================================================
+# COMPLETE CANDIDATE QUALIFICATION PROFILE
+# =========================================================
+
+def normalize_candidate_qualifications(
+    resume_document: Optional[dict] = None,
+    transcript_document: Optional[dict] = None,
+    certificate_document: Optional[dict] = None,
+) -> CandidateQualificationProfile:
+
+    documents = {
+        "resume": resume_document,
+        "transcript": transcript_document,
+        "certificate": certificate_document,
+    }
+
+    parts = {
+        kind: _as_document_parts(document)
+        for kind, document in documents.items()
+        if document is not None
+    }
+
+    metadata = {
+        kind: item[0]
+        for kind, item in parts.items()
+    }
+
+    data = {
+        kind: item[1]
+        for kind, item in parts.items()
+    }
+
+    candidate_ids = {
+        item.get("candidate_id")
+        for item in metadata.values()
+        if item.get("candidate_id")
+    }
+
+    warnings = []
+
+    if len(candidate_ids) > 1:
+
+        warnings.append(
+            "Input documents contain different candidate_id values."
+        )
+
+    candidate_id = next(iter(candidate_ids), None)
+
+    candidate_name = next(
+        (
+            document.get("candidate_name")
+            for document in data.values()
+            if document.get("candidate_name")
+        ),
+        None,
+    )
+
+    # -----------------------------------------------------
+    # EDUCATION
+    # -----------------------------------------------------
+
+    education_records = []
+
+    def add_education(
+        degree,
+        institution,
+        graduation_year,
+        kind,
+        field_path,
+    ):
+
+        if not degree:
+            return
+
+        normalized = normalize_degree(degree)
+
+        src = _source(
+            metadata.get(kind, {}),
+            kind,
+            field_path,
+        )
+
+        identity = (
+            (normalized["normalized_degree"] or "").casefold(),
+            (normalized["normalized_specialization"] or "").casefold(),
+            (institution or "").casefold(),
+            graduation_year,
+        )
+
+        # Same qualification appearing in multiple documents
+        # becomes one education record with multiple sources.
+        for existing, existing_identity in education_records:
+
+            if existing_identity == identity:
+
+                existing.sources.append(src)
+                return
+
+        record = NormalizedEducation(
+            **normalized,
+            institution=institution,
+            graduation_year=graduation_year,
+            sources=[src],
+        )
+
+        education_records.append(
+            (record, identity)
+        )
+
+    resume_data = data.get("resume", {})
+
+    for index, item in enumerate(
+        resume_data.get("education", []) or []
+    ):
+
+        if isinstance(item, dict):
+
+            add_education(
+                item.get("degree"),
+                item.get("institution"),
+                item.get("graduation_year"),
+                "resume",
+                f"data.education[{index}].degree",
+            )
+
+    for kind in ("transcript", "certificate"):
+
+        document = data.get(kind, {})
+
+        if document.get("degree"):
+
+            add_education(
+                document.get("degree"),
+                document.get("institution"),
+                document.get("graduation_year"),
+                kind,
+                "data.degree",
+            )
+
+    # -----------------------------------------------------
+    # ACADEMIC SCORES
+    # -----------------------------------------------------
+
+    academic_scores = []
+
+    # Resume CGPA
+    for index, item in enumerate(
+        resume_data.get("education", []) or []
+    ):
+
+        if isinstance(item, dict) and item.get("cgpa") is not None:
+
+            academic_scores.append(
+                normalize_academic_score(
+                    item["cgpa"],
+                    "cgpa",
+                    10.0,
+                    _source(
+                        metadata.get("resume", {}),
+                        "resume",
+                        f"data.education[{index}].cgpa",
+                    ),
+                )
+            )
+
+    # Transcript CGPA
+    transcript_data = data.get("transcript", {})
+
+    if transcript_data.get("cgpa") is not None:
+
+        academic_scores.append(
+            normalize_academic_score(
+                transcript_data["cgpa"],
+                "cgpa",
+                transcript_data.get("cgpa_scale"),
+                _source(
+                    metadata.get("transcript", {}),
+                    "transcript",
+                    "data.cgpa",
+                ),
+            )
+        )
+
+    # Semester SGPA
+    for index, semester in enumerate(
+        transcript_data.get("semester_results", []) or []
+    ):
+
+        if (
+            isinstance(semester, dict)
+            and semester.get("sgpa") is not None
+        ):
+
+            academic_scores.append(
+                normalize_academic_score(
+                    semester["sgpa"],
+                    "sgpa",
+                    10.0,
+                    _source(
+                        metadata.get("transcript", {}),
+                        "transcript",
+                        f"data.semester_results[{index}].sgpa",
+                    ),
+                    semester=semester.get("semester"),
+                )
+            )
+
+    # -----------------------------------------------------
+    # TECHNICAL SKILLS
+    # -----------------------------------------------------
+
+    skills = []
+
+    for index, skill in enumerate(
+        resume_data.get("skills", []) or []
+    ):
+
+        item = normalize_skill(
+            skill,
+            _source(
+                metadata.get("resume", {}),
+                "resume",
+                f"data.skills[{index}]",
+            ),
+        )
+
+        if item:
+            skills.append(item)
+
+    # Technologies used in projects
+    for index, project in enumerate(
+        resume_data.get("projects", []) or []
+    ):
+
+        if not isinstance(project, dict):
+            continue
+
+        for tech_index, technology in enumerate(
+            project.get("technologies", []) or []
+        ):
+
+            item = normalize_skill(
+                technology,
+                _source(
+                    metadata.get("resume", {}),
+                    "resume",
+                    f"data.projects[{index}].technologies[{tech_index}]",
+                ),
+            )
+
+            if item:
+                skills.append(item)
+
+    # -----------------------------------------------------
+    # WORK EXPERIENCE
+    # -----------------------------------------------------
+
+    experience = []
+
+    for index, item in enumerate(
+        resume_data.get("experience", []) or []
+    ):
+
+        if isinstance(item, dict):
+
+            experience.append(
+                normalize_experience_duration(
+                    item.get("duration"),
+                    _source(
+                        metadata.get("resume", {}),
+                        "resume",
+                        f"data.experience[{index}].duration",
+                    ),
+                    role=item.get("role"),
+                    company=item.get("company"),
+                )
+            )
+
+    # -----------------------------------------------------
+    # PROFESSIONAL CERTIFICATIONS
+    # -----------------------------------------------------
+
+    certifications = []
+
+    for index, name in enumerate(
+        resume_data.get("certifications", []) or []
+    ):
+
+        item = normalize_certification_name(
+            name,
+            _source(
+                metadata.get("resume", {}),
+                "resume",
+                f"data.certifications[{index}]",
+            ),
+        )
+
+        if item:
+            certifications.append(item)
+
+    # Degree certificates are academic evidence, not
+    # professional certifications.
+    if (
+        not certifications
+        and data.get("certificate", {}).get("degree")
+    ):
+
+        warnings.append(
+            "The certificate input is an academic degree certificate, "
+            "not a professional certification. It was represented under "
+            "education; no professional certification was present "
+            "in the supplied resume data."
+        )
+
+    # -----------------------------------------------------
+    # FINAL PROFILE
+    # -----------------------------------------------------
+
+    return CandidateQualificationProfile(
+        candidate_id=candidate_id,
+        candidate_name=candidate_name,
+        education=[
+            record
+            for record, _ in education_records
+        ],
+        skills=skills,
+        academic_scores=academic_scores,
+        experience=experience,
+        certifications=certifications,
+        source_document_types=list(parts.keys()),
+        warnings=warnings,
+    )
+
+
+
+==================================================
+FILE: backend\app\qualification\normalization_rules.py
+==================================================
+
+import re
+
+
+DEGREE_PATTERNS = [
+    (
+        r"^(?:B\.?\s*E\.?|BACHELOR\s+OF\s+ENGINEERING)(?=\s|$|[-,:])",
+        "Bachelor of Engineering",
+        "bachelor",
+    ),
+    (
+        r"^(?:B\.?\s*TECH\.?|BACHELOR\s+OF\s+TECHNOLOGY)(?=\s|$|[-,:])",
+        "Bachelor of Technology",
+        "bachelor",
+    ),
+    (
+        r"^(?:B\.?\s*SC\.?|BACHELOR\s+OF\s+SCIENCE)(?=\s|$|[-,:])",
+        "Bachelor of Science",
+        "bachelor",
+    ),
+    (
+        r"^(?:BCA|BACHELOR\s+OF\s+COMPUTER\s+APPLICATIONS?)(?=\s|$|[-,:])",
+        "Bachelor of Computer Applications",
+        "bachelor",
+    ),
+    (
+        r"^(?:M\.?\s*E\.?|MASTER\s+OF\s+ENGINEERING)(?=\s|$|[-,:])",
+        "Master of Engineering",
+        "master",
+    ),
+    (
+        r"^(?:M\.?\s*TECH\.?|MASTER\s+OF\s+TECHNOLOGY)(?=\s|$|[-,:])",
+        "Master of Technology",
+        "master",
+    ),
+    (
+        r"^(?:M\.?\s*SC\.?|MASTER\s+OF\s+SCIENCE)(?=\s|$|[-,:])",
+        "Master of Science",
+        "master",
+    ),
+    (
+        r"^(?:MCA|MASTER\s+OF\s+COMPUTER\s+APPLICATIONS?)(?=\s|$|[-,:])",
+        "Master of Computer Applications",
+        "master",
+    ),
+    (
+        r"^(?:MBA|MASTER\s+OF\s+BUSINESS\s+ADMINISTRATION)(?=\s|$|[-,:])",
+        "Master of Business Administration",
+        "master",
+    ),
+    (
+        r"^(?:PHD|PH\.D\.?|DOCTOR\s+OF\s+PHILOSOPHY)(?=\s|$|[-,:])",
+        "Doctor of Philosophy",
+        "doctoral",
+    ),
+]
+
+
+SPECIALIZATION_ALIASES = {
+    "ai ml": "Artificial Intelligence and Machine Learning",
+    "aiml": "Artificial Intelligence and Machine Learning",
+    "artificial intelligence and machine learning":
+        "Artificial Intelligence and Machine Learning",
+
+    "cs": "Computer Science",
+    "computer science": "Computer Science",
+
+    "cse": "Computer Science and Engineering",
+    "computer science and engineering":
+        "Computer Science and Engineering",
+
+    "it": "Information Technology",
+    "information technology": "Information Technology",
+
+    "ece": "Electronics and Communication Engineering",
+    "electronics and communication engineering":
+        "Electronics and Communication Engineering",
+
+    "eee": "Electrical and Electronics Engineering",
+    "electrical and electronics engineering":
+        "Electrical and Electronics Engineering",
+
+    "mechanical": "Mechanical Engineering",
+    "mechanical engineering": "Mechanical Engineering",
+
+    "civil": "Civil Engineering",
+    "civil engineering": "Civil Engineering",
+
+    "data science": "Data Science",
+}
+
+
+SKILL_ALIASES = {
+    "ml": "Machine Learning",
+    "machine learning": "Machine Learning",
+
+    "dl": "Deep Learning",
+    "deep learning": "Deep Learning",
+
+    "nlp": "Natural Language Processing",
+    "natural language processing": "Natural Language Processing",
+
+    "sklearn": "scikit-learn",
+    "scikit learn": "scikit-learn",
+    "scikit-learn": "scikit-learn",
+
+    "powerbi": "Power BI",
+    "power bi": "Power BI",
+
+    "js": "JavaScript",
+    "javascript": "JavaScript",
+
+    "ts": "TypeScript",
+    "typescript": "TypeScript",
+
+    "postgres": "PostgreSQL",
+    "postgresql": "PostgreSQL",
+
+    "ms sql": "Microsoft SQL Server",
+    "mssql": "Microsoft SQL Server",
+    "microsoft sql server": "Microsoft SQL Server",
+
+    "aws": "Amazon Web Services",
+    "amazon web services": "Amazon Web Services",
+
+    "gcp": "Google Cloud Platform",
+    "google cloud platform": "Google Cloud Platform",
+
+    "tf": "TensorFlow",
+    "tensorflow": "TensorFlow",
+
+    "pytorch": "PyTorch",
+    "python": "Python",
+    "java": "Java",
+    "sql": "SQL",
+    "docker": "Docker",
+
+    "data analysis": "Data Analysis",
+
+    "reactjs": "React",
+    "react.js": "React",
+    "react": "React",
+
+    "nodejs": "Node.js",
+    "node.js": "Node.js",
+
+    "fast api": "FastAPI",
+    "fastapi": "FastAPI",
+}
+
+
+CERTIFICATION_ALIASES = {
+    "aws certified solutions architect associate":
+        "AWS Certified Solutions Architect â€“ Associate",
+
+    "aws solutions architect associate":
+        "AWS Certified Solutions Architect â€“ Associate",
+
+    "aws certified developer associate":
+        "AWS Certified Developer â€“ Associate",
+
+    "microsoft azure fundamentals":
+        "Microsoft Certified: Azure Fundamentals",
+
+    "az-900":
+        "Microsoft Certified: Azure Fundamentals",
+
+    "az 900":
+        "Microsoft Certified: Azure Fundamentals",
+
+    "google associate cloud engineer":
+        "Google Cloud Associate Cloud Engineer",
+
+    "cka":
+        "Certified Kubernetes Administrator",
+
+    "certified kubernetes administrator":
+        "Certified Kubernetes Administrator",
+
+    "pmp":
+        "Project Management Professional (PMP)",
+
+    "project management professional":
+        "Project Management Professional (PMP)",
+
+    "comptia security plus":
+        "CompTIA Security+",
+
+    "security+":
+        "CompTIA Security+",
+}
+
+
+def clean_lookup_text(value: str) -> str:
+
+    value = value.strip().casefold()
+
+    value = value.replace("&", " and ")
+
+    value = re.sub(r"[\u2013\u2014]", "-", value)
+
+    value = re.sub(r"[.,:;()]", " ", value)
+
+    return re.sub(r"\s+", " ", value).strip()
+
+
+
+==================================================
+FILE: backend\app\qualification\qualification_schemas.py
+==================================================
+
+from enum import Enum
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class NormalizationStatus(str, Enum):
+    NORMALIZED = "normalized"
+    PARTIALLY_NORMALIZED = "partially_normalized"
+    UNRECOGNIZED = "unrecognized"
+    MISSING = "missing"
+
+
+class SourceOrigin(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    document_type: str
+    field_path: str
+    source_file: Optional[str] = None
+    page_number: Optional[int] = Field(
+        default=None,
+        ge=1,
+    )
+    source_text: Optional[str] = None
+
+
+class NormalizedEducation(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    original_degree: Optional[str] = None
+    normalized_degree: Optional[str] = None
+    degree_level: Optional[str] = None
+    degree_status: NormalizationStatus = NormalizationStatus.MISSING
+
+    original_specialization: Optional[str] = None
+    normalized_specialization: Optional[str] = None
+    specialization_status: NormalizationStatus = NormalizationStatus.MISSING
+
+    institution: Optional[str] = None
+
+    graduation_year: Optional[int] = Field(
+        default=None,
+        ge=1950,
+        le=2100,
+    )
+
+    sources: list[SourceOrigin] = Field(
+        default_factory=list
+    )
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class NormalizedSkill(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    original_name: str
+    normalized_name: str
+    status: NormalizationStatus
+    source: SourceOrigin
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class NormalizedAcademicScore(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    original_value: str
+    metric: str
+
+    value: Optional[float] = Field(
+        default=None,
+        ge=0,
+    )
+
+    scale_maximum: Optional[float] = Field(
+        default=None,
+        gt=0,
+    )
+
+    normalized_ratio: Optional[float] = Field(
+        default=None,
+        ge=0,
+        le=1,
+    )
+
+    semester: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=20,
+    )
+
+    status: NormalizationStatus
+    source: SourceOrigin
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class NormalizedExperience(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    role: Optional[str] = None
+    company: Optional[str] = None
+
+    original_duration: Optional[str] = None
+
+    minimum_years: Optional[float] = Field(
+        default=None,
+        ge=0,
+    )
+
+    maximum_years: Optional[float] = Field(
+        default=None,
+        ge=0,
+    )
+
+    is_at_least: bool = False
+
+    status: NormalizationStatus
+    source: SourceOrigin
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class NormalizedCertification(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    original_name: str
+    normalized_name: str
+    status: NormalizationStatus
+    source: SourceOrigin
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class CandidateQualificationProfile(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    candidate_id: Optional[str] = None
+    candidate_name: Optional[str] = None
+
+    education: list[NormalizedEducation] = Field(
+        default_factory=list
+    )
+
+    skills: list[NormalizedSkill] = Field(
+        default_factory=list
+    )
+
+    academic_scores: list[NormalizedAcademicScore] = Field(
+        default_factory=list
+    )
+
+    experience: list[NormalizedExperience] = Field(
+        default_factory=list
+    )
+
+    certifications: list[NormalizedCertification] = Field(
+        default_factory=list
+    )
+
+    source_document_types: list[str] = Field(
+        default_factory=list
+    )
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+
+==================================================
+FILE: backend\app\qualification\academic_requirement_extractor.py
+==================================================
+
+import re
+from typing import Any
+
+
+NUMBER = r"\d+(?:\.\d+)?"
+
+# Examples:
+# Minimum CGPA of 7.5
+# Minimum GPA: 3.0/4.0
+# At least 70%
+# Not less than 75 percent
+MINIMUM_PATTERN = re.compile(
+    rf"""
+    \b
+    (?:minimum|min\.?|at\s+least|not\s+less\s+than|
+       greater\s+than\s+or\s+equal\s+to|>=)
+    \s*
+    (?:(CGPA|GPA|percentage|percent)\s*)?
+    (?:of\s*|:\s*)?
+    ({NUMBER})
+    (?:\s*/\s*({NUMBER}))?
+    \s*(CGPA|GPA|percentage|percent|%)?
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
+# Also recognize an explicitly stated metric/value pair, such as
+# "CGPA: 8.0" or "GPA of 3.5/4.0".
+METRIC_VALUE_PATTERN = re.compile(
+    rf"""
+    \b(CGPA|GPA|percentage|percent)
+    \s*(?:of\s*|:\s*)?
+    ({NUMBER})
+    (?:\s*/\s*({NUMBER}))?
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
+
+def _normalise_metric(value: str | None) -> str | None:
+    if not value:
+        return None
+
+    lowered = value.lower()
+
+    if lowered == "cgpa":
+        return "CGPA"
+    if lowered == "gpa":
+        return "GPA"
+    if lowered in {"percentage", "percent", "%"}:
+        return "percentage"
+
+    return None
+
+
+def _extract_threshold(line: str) -> dict[str, Any] | None:
+    """Extract one explicit academic metric and its numeric threshold."""
+
+    minimum_match = MINIMUM_PATTERN.search(line)
+
+    if minimum_match:
+        metric = _normalise_metric(
+            minimum_match.group(1) or minimum_match.group(4)
+        )
+
+        if metric is None:
+            # A minimum value without an identifiable metric is ambiguous.
+            return None
+
+        return {
+            "metric": metric,
+            "minimum_value": float(minimum_match.group(2)),
+            "scale_maximum": (
+                float(minimum_match.group(3))
+                if minimum_match.group(3)
+                else None
+            ),
+            "priority": "mandatory",
+            "threshold_type": "minimum",
+        }
+
+    metric_match = METRIC_VALUE_PATTERN.search(line)
+
+    if not metric_match:
+        return None
+
+    return {
+        "metric": _normalise_metric(metric_match.group(1)),
+        "minimum_value": float(metric_match.group(2)),
+        "scale_maximum": (
+            float(metric_match.group(3))
+            if metric_match.group(3)
+            else None
+        ),
+        "priority": "unspecified",
+        "threshold_type": "explicit_value",
+    }
+
+
+def extract_academic_requirements(
+    job_document: dict[str, Any],
+) -> dict[str, Any]:
+    """Extract explicitly stated academic performance thresholds."""
+
+    job_id = job_document.get("job_id")
+    pages = job_document.get("pages", [])
+
+    if not isinstance(pages, list) or not pages:
+        return {
+            "job_id": job_id,
+            "status": "no_source_text",
+            "requirements": [],
+            "message": "No extracted PDF pages were available.",
+        }
+
+    requirements = []
+    seen = set()
+
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+
+        page_number = page.get("page_number")
+        page_text = page.get("text", "")
+
+        if not isinstance(page_text, str):
+            continue
+
+        for raw_line in page_text.splitlines():
+            line = raw_line.strip()
+
+            if not line:
+                continue
+
+            extracted = _extract_threshold(line)
+
+            if extracted is None:
+                continue
+
+            key = (
+                extracted["metric"],
+                extracted["minimum_value"],
+                extracted["scale_maximum"],
+                page_number,
+            )
+
+            if key in seen:
+                continue
+
+            seen.add(key)
+
+            requirements.append({
+                "category": "academic_performance",
+                **extracted,
+                "original_text": line,
+                "evidence": {
+                    "page_number": page_number,
+                    "source_text": line,
+                    "source_type": "job_description_pdf",
+                },
+            })
+
+    if requirements:
+        status = "extracted"
+        message = "Explicit academic threshold(s) found."
+    else:
+        status = "not_specified"
+        message = (
+            "No explicit CGPA, GPA or percentage threshold "
+            "was found in the job description."
+        )
+
+    return {
+        "job_id": job_id,
+        "status": status,
+        "requirements": requirements,
+        "message": message,
+    }
+
+
+
+==================================================
+FILE: backend\app\qualification\certification_requirement_extractor.py
+==================================================
+
+import re
+from typing import Any
+
+
+MANDATORY_SECTION_HEADERS = {
+    "required certifications",
+    "mandatory certifications",
+    "certification requirements",
+    "required professional certifications",
+}
+
+PREFERRED_SECTION_HEADERS = {
+    "preferred certifications",
+    "desirable certifications",
+    "good to have certifications",
+}
+
+GENERAL_SECTION_HEADERS = {
+    "certifications",
+    "professional certifications",
+    "certification",
+}
+
+STOP_SECTION_HEADERS = {
+    "job information",
+    "required skills",
+    "preferred skills",
+    "mandatory skills",
+    "required technical skills",
+    "preferred technical skills",
+    "eligible degree programs",
+    "eligible degrees",
+    "responsibilities",
+    "job responsibilities",
+    "experience",
+    "experience requirements",
+    "education requirements",
+    "educational requirements",
+    "education",
+    "requirements",
+    "about the role",
+    "about the job",
+}
+
+
+def _normalise_heading(line: str) -> str:
+    return re.sub(r"[^a-z0-9 ]", "", line.lower()).strip()
+
+
+def _clean_certification(line: str) -> str:
+    """Remove common list markers and surrounding punctuation."""
+    return line.strip().lstrip("â€¢*-â€“â€” \t").strip(" \t:;,")
+
+
+def _is_non_requirement_line(line: str) -> bool:
+    """Ignore empty entries and generic descriptive labels."""
+    ignored = {
+        "certification",
+        "certifications",
+        "required certifications",
+        "preferred certifications",
+        "mandatory certifications",
+        "certification requirements",
+        "professional certifications",
+    }
+
+    return not line or line.lower() in ignored
+
+
+def extract_certification_requirements(
+    job_document: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Extract certification requirements from an ingested job description.
+
+    Certifications are extracted only from recognized certification
+    sections. The extractor does not infer certifications from technical
+    skills or external metadata.
+    """
+    job_id = job_document.get("job_id")
+    pages = job_document.get("pages", [])
+
+    if not isinstance(pages, list) or not pages:
+        return {
+            "job_id": job_id,
+            "status": "no_source_text",
+            "requirements": [],
+            "message": "No extracted PDF pages were available.",
+        }
+
+    mandatory_headers = {
+        _normalise_heading(item)
+        for item in MANDATORY_SECTION_HEADERS
+    }
+    preferred_headers = {
+        _normalise_heading(item)
+        for item in PREFERRED_SECTION_HEADERS
+    }
+    general_headers = {
+        _normalise_heading(item)
+        for item in GENERAL_SECTION_HEADERS
+    }
+    stop_headers = {
+        _normalise_heading(item)
+        for item in STOP_SECTION_HEADERS
+    }
+
+    requirements = []
+    seen = set()
+    active_priority = None
+
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+
+        page_number = page.get("page_number")
+        page_text = page.get("text", "")
+
+        if not isinstance(page_text, str):
+            continue
+
+        for raw_line in page_text.splitlines():
+            line = raw_line.strip()
+
+            if not line:
+                continue
+
+            heading = _normalise_heading(line)
+
+            if heading in mandatory_headers:
+                active_priority = "mandatory"
+                continue
+
+            if heading in preferred_headers:
+                active_priority = "preferred"
+                continue
+
+            if heading in general_headers:
+                active_priority = "unspecified"
+                continue
+
+            if heading in stop_headers:
+                active_priority = None
+                continue
+
+            if active_priority is None:
+                continue
+
+            certification_name = _clean_certification(line)
+
+            if _is_non_requirement_line(certification_name):
+                continue
+
+            key = (
+                certification_name.casefold(),
+                active_priority,
+                page_number,
+            )
+
+            if key in seen:
+                continue
+
+            seen.add(key)
+
+            requirements.append({
+                "category": "certification",
+                "certification_name": certification_name,
+                "original_text": line,
+                "priority": active_priority,
+                "evidence": {
+                    "page_number": page_number,
+                    "source_text": line,
+                    "source_type": "job_description_pdf",
+                },
+            })
+
+    if requirements:
+        status = "extracted"
+        message = "Certification requirement(s) extracted."
+    else:
+        status = "not_specified"
+        message = (
+            "No certification requirements were explicitly listed "
+            "in the job description."
+        )
+
+    return {
+        "job_id": job_id,
+        "status": status,
+        "requirements": requirements,
+        "message": message,
+    }
+
+
+
+==================================================
+FILE: backend\app\qualification\degree_requirement_extractor.py
+==================================================
+
+import re
+from typing import Any
+
+
+# Supported degree abbreviations and their normalized representations.
+DEGREE_PATTERNS = [
+    (
+        "B.E.",
+        "bachelor",
+        re.compile(r"^B\s*\.?\s*E\s*\.?\s*(?:[-:]?\s*)(.*)$", re.IGNORECASE),
+    ),
+    (
+        "B.Tech",
+        "bachelor",
+        re.compile(r"^B\s*\.?\s*Tech\s*\.?\s*(?:[-:]?\s*)(.*)$", re.IGNORECASE),
+    ),
+    (
+        "B.Sc.",
+        "bachelor",
+        re.compile(r"^B\s*\.?\s*Sc\s*\.?\s*(?:[-:]?\s*)(.*)$", re.IGNORECASE),
+    ),
+    (
+        "BCA",
+        "bachelor",
+        re.compile(r"^B\s*\.?\s*C\s*\.?\s*A\s*\.?\s*(.*)$", re.IGNORECASE),
+    ),
+    (
+        "M.E.",
+        "master",
+        re.compile(r"^M\s*\.?\s*E\s*\.?\s*(?:[-:]?\s*)(.*)$", re.IGNORECASE),
+    ),
+    (
+        "M.Tech",
+        "master",
+        re.compile(r"^M\s*\.?\s*Tech\s*\.?\s*(?:[-:]?\s*)(.*)$", re.IGNORECASE),
+    ),
+    (
+        "M.Sc.",
+        "master",
+        re.compile(r"^M\s*\.?\s*Sc\s*\.?\s*(?:[-:]?\s*)(.*)$", re.IGNORECASE),
+    ),
+    (
+        "MCA",
+        "master",
+        re.compile(r"^M\s*\.?\s*C\s*\.?\s*A\s*\.?\s*(.*)$", re.IGNORECASE),
+    ),
+    (
+        "MBA",
+        "master",
+        re.compile(r"^M\s*\.?\s*B\s*\.?\s*A\s*\.?\s*(.*)$", re.IGNORECASE),
+    ),
+]
+
+DEGREE_SECTION_HEADERS = {
+    "eligible degree programs",
+    "eligible degrees",
+    "degree programs",
+    "eligible qualifications",
+    "degree requirements",
+    "required degrees",
+    "educational qualifications",
+}
+
+STOP_SECTION_HEADERS = {
+    "job information",
+    "required skills",
+    "preferred skills",
+    "responsibilities",
+    "job responsibilities",
+    "requirements",
+    "experience",
+    "certifications",
+    "certification requirements",
+    "about the role",
+    "about the job",
+    "education requirements",
+    "educational requirements",
+}
+
+
+def _normalise_heading(line: str) -> str:
+    """Normalize a section heading for matching."""
+    return re.sub(r"[^a-z0-9 ]", "", line.lower()).strip()
+
+
+def _parse_degree_line(line: str) -> dict[str, str] | None:
+    """Parse a degree abbreviation and its specialization from one line."""
+    cleaned_line = line.strip()
+
+    for normalized_type, degree_level, pattern in DEGREE_PATTERNS:
+        match = pattern.fullmatch(cleaned_line)
+
+        if not match:
+            continue
+
+        specialization = match.group(1).strip(" .:-")
+
+        # A degree title without a specialization is still useful evidence.
+        return {
+            "degree_type": normalized_type,
+            "degree_level": degree_level,
+            "specialization": specialization or "not_specified",
+            "original_text": cleaned_line,
+        }
+
+    return None
+
+
+def extract_degree_requirements(
+    job_document: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Extract eligible degree programs from an ingested job description.
+
+    Only degree entries inside a recognized degree/qualification section
+    are considered. Each extracted record retains its source page.
+    """
+    job_id = job_document.get("job_id")
+    pages = job_document.get("pages", [])
+
+    if not isinstance(pages, list) or not pages:
+        return {
+            "job_id": job_id,
+            "status": "no_source_text",
+            "requirements": [],
+            "message": "No extracted PDF pages were available.",
+        }
+
+    requirements = []
+    in_degree_section = False
+
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+
+        page_number = page.get("page_number")
+        page_text = page.get("text", "")
+
+        if not isinstance(page_text, str) or not page_text.strip():
+            continue
+
+        for raw_line in page_text.splitlines():
+            line = raw_line.strip()
+
+            if not line:
+                continue
+
+            heading = _normalise_heading(line)
+
+            if heading in DEGREE_SECTION_HEADERS:
+                in_degree_section = True
+                continue
+
+            if heading in STOP_SECTION_HEADERS:
+                in_degree_section = False
+                continue
+
+            if not in_degree_section:
+                continue
+
+            parsed = _parse_degree_line(line)
+
+            if parsed is None:
+                continue
+
+            requirements.append({
+                "category": "degree_specialization",
+                "degree_type": parsed["degree_type"],
+                "degree_level": parsed["degree_level"],
+                "specialization": parsed["specialization"],
+                "original_text": parsed["original_text"],
+                "priority": "unspecified",
+                "evidence": {
+                    "page_number": page_number,
+                    "source_text": line,
+                    "source_type": "job_description_pdf",
+                },
+            })
+
+    # Remove duplicate degree entries while preserving their original order.
+    unique_requirements = []
+    seen = set()
+
+    for requirement in requirements:
+        key = (
+            requirement["degree_type"],
+            requirement["specialization"].lower(),
+            requirement["evidence"]["page_number"],
+        )
+
+        if key not in seen:
+            seen.add(key)
+            unique_requirements.append(requirement)
+
+    if unique_requirements:
+        status = "extracted"
+        message = "Eligible degree program(s) extracted."
+    else:
+        status = "not_specified"
+        message = "No eligible degree programs were found in the source text."
+
+    return {
+        "job_id": job_id,
+        "status": status,
+        "requirements": unique_requirements,
+        "message": message,
+    }
+
+
+
+==================================================
+FILE: backend\app\qualification\education_requirement_extractor.py
+==================================================
+
+import re
+from typing import Any
+
+
+# Education levels and qualification types. Degree specializations and
+# individual eligible degree titles are handled separately in Task 3.2.3.
+EDUCATION_LEVEL_PATTERNS = [
+    ("bachelor", re.compile(
+        r"\b(?:bachelor'?s?|bachelors?)\s+(?:degree|qualification)\b",
+        re.IGNORECASE,
+    )),
+    ("undergraduate", re.compile(
+        r"\bundergraduate\s+(?:degree|qualification|education)\b",
+        re.IGNORECASE,
+    )),
+    ("master", re.compile(
+        r"\b(?:master'?s?|masters?)\s+(?:degree|qualification)\b",
+        re.IGNORECASE,
+    )),
+    ("postgraduate", re.compile(
+        r"\bpostgraduate\s+(?:degree|qualification|education)\b",
+        re.IGNORECASE,
+    )),
+    ("doctoral", re.compile(
+        r"\b(?:Ph\.?D\.?|doctorate|doctoral degree)\b",
+        re.IGNORECASE,
+    )),
+    ("associate", re.compile(
+        r"\bassociate'?s?\s+degree\b",
+        re.IGNORECASE,
+    )),
+    ("diploma", re.compile(
+        r"\bdiploma\s+(?:qualification|in\s+\w+)\b",
+        re.IGNORECASE,
+    )),
+    ("high_school", re.compile(
+        r"\b(?:high school|secondary school)\s+(?:education|qualification|certificate)\b",
+        re.IGNORECASE,
+    )),
+]
+
+EDUCATION_SECTION_HEADERS = {
+    "education",
+    "education requirements",
+    "educational requirements",
+    "educational qualifications",
+    "education qualifications",
+    "minimum education",
+    "minimum educational qualification",
+    "academic qualifications",
+    "academic requirements",
+    "qualification requirements",
+}
+
+EXCLUDED_SECTION_HEADERS = {
+    "eligible degree programs",
+    "eligible degrees",
+    "degree programs",
+    "eligible qualifications",
+}
+
+NEXT_SECTION_HEADERS = {
+    "job information",
+    "required skills",
+    "preferred skills",
+    "responsibilities",
+    "job responsibilities",
+    "requirements",
+    "experience",
+    "certifications",
+    "certification requirements",
+    "about the role",
+    "about the job",
+}
+
+MANDATORY_CUES = (
+    "required",
+    "must have",
+    "must hold",
+    "minimum",
+    "mandatory",
+    "need to have",
+    "should have",
+)
+
+PREFERRED_CUES = (
+    "preferred",
+    "desirable",
+    "ideally",
+    "would be an advantage",
+)
+
+
+def _normalise_heading(line: str) -> str:
+    """Normalize a possible section heading for comparison."""
+    return re.sub(r"[^a-z0-9 ]", "", line.lower()).strip()
+
+
+def _get_priority(text: str, in_education_section: bool) -> str:
+    """Determine requirement priority from explicit wording."""
+    lowered = text.lower()
+
+    if any(cue in lowered for cue in PREFERRED_CUES):
+        return "preferred"
+
+    if any(cue in lowered for cue in MANDATORY_CUES):
+        return "mandatory"
+
+    # A qualification listed under an explicit education-requirements
+    # heading is treated as a requirement, but its priority remains
+    # unspecified unless the wording explicitly establishes priority.
+    if in_education_section:
+        return "unspecified"
+
+    return "unspecified"
+
+
+def _extract_from_line(
+    line: str,
+    page_number: int,
+    in_education_section: bool,
+) -> list[dict[str, Any]]:
+    """Extract education-level mentions from one source line."""
+    results = []
+    lowered = line.lower()
+
+    has_requirement_context = any(
+        cue in lowered
+        for cue in MANDATORY_CUES + PREFERRED_CUES
+    )
+
+    # Outside a clearly labelled education section, require explicit
+    # requirement wording to avoid treating incidental mentions as criteria.
+    if not in_education_section and not has_requirement_context:
+        return results
+
+    for category, pattern in EDUCATION_LEVEL_PATTERNS:
+        for match in pattern.finditer(line):
+            results.append({
+                "category": "education",
+                "education_level": category,
+                "original_text": line.strip(),
+                "matched_text": match.group(0),
+                "priority": _get_priority(line, in_education_section),
+                "evidence": {
+                    "page_number": page_number,
+                    "source_text": line.strip(),
+                    "source_type": "job_description_pdf",
+                },
+            })
+
+    return results
+
+
+def extract_education_requirements(
+    job_document: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Extract explicit education-level requirements from an ingested
+    job-description document.
+
+    Expected input is the JSON structure produced by the existing
+    job-description ingestion module.
+    """
+    job_id = job_document.get("job_id")
+    pages = job_document.get("pages", [])
+
+    if not isinstance(pages, list) or not pages:
+        return {
+            "job_id": job_id,
+            "status": "no_source_text",
+            "requirements": [],
+            "message": "No extracted PDF pages were available.",
+        }
+
+    requirements = []
+    in_education_section = False
+    in_excluded_section = False
+
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+
+        page_number = page.get("page_number")
+        page_text = page.get("text", "")
+
+        if not isinstance(page_text, str) or not page_text.strip():
+            continue
+
+        for raw_line in page_text.splitlines():
+            line = raw_line.strip()
+
+            if not line:
+                continue
+
+            heading = _normalise_heading(line)
+
+            if heading in EXCLUDED_SECTION_HEADERS:
+                in_excluded_section = True
+                in_education_section = False
+                continue
+
+            if heading in EDUCATION_SECTION_HEADERS:
+                in_education_section = True
+                in_excluded_section = False
+                continue
+
+            if heading in NEXT_SECTION_HEADERS:
+                in_education_section = False
+                in_excluded_section = False
+                continue
+
+            if in_excluded_section:
+                continue
+
+            extracted = _extract_from_line(
+                line=line,
+                page_number=page_number,
+                in_education_section=in_education_section,
+            )
+            requirements.extend(extracted)
+
+    # Avoid duplicate matches from repeated lines in the source.
+    unique_requirements = []
+    seen = set()
+
+    for requirement in requirements:
+        key = (
+            requirement["education_level"],
+            requirement["original_text"].lower(),
+            requirement["evidence"]["page_number"],
+        )
+        if key not in seen:
+            seen.add(key)
+            unique_requirements.append(requirement)
+
+    if unique_requirements:
+        status = "extracted"
+        message = "Explicit education-level requirement(s) found."
+    else:
+        status = "not_specified"
+        message = (
+            "The job description does not explicitly state a general "
+            "education-level requirement."
+        )
+
+    return {
+        "job_id": job_id,
+        "status": status,
+        "requirements": unique_requirements,
+        "message": message,
+    }
+
+
+
+==================================================
+FILE: backend\app\qualification\experience_requirement_extractor.py
+==================================================
+
+import re
+from typing import Any
+
+
+EXPERIENCE_SECTION_HEADERS = {
+    "experience",
+    "experience requirements",
+    "required experience",
+    "minimum experience",
+    "professional experience",
+    "work experience",
+    "industry experience",
+    "required work experience",
+}
+
+PREFERRED_EXPERIENCE_HEADERS = {
+    "preferred experience",
+    "desired experience",
+    "good to have experience",
+}
+
+STOP_SECTION_HEADERS = {
+    "job information",
+    "required skills",
+    "preferred skills",
+    "mandatory skills",
+    "required technical skills",
+    "preferred technical skills",
+    "eligible degree programs",
+    "eligible degrees",
+    "responsibilities",
+    "job responsibilities",
+    "certifications",
+    "certification requirements",
+    "education",
+    "education requirements",
+    "educational requirements",
+    "about the role",
+    "about the job",
+}
+
+# Handles:
+# 2 years of experience
+# 3+ years relevant experience
+# 1-2 years of professional experience
+# Minimum 6 months of experience
+EXPERIENCE_PATTERN = re.compile(
+    r"\b"
+    r"(?:(?:minimum|min\.?|at\s+least)\s+)?"
+    r"(?P<low>\d+(?:\.\d+)?)"
+    r"\s*"
+    r"(?P<plus>\+)?"
+    r"(?:\s*(?:-|to)\s*(?P<high>\d+(?:\.\d+)?))?"
+    r"\s*"
+    r"(?P<unit>years?|yrs?|months?)"
+    r"\s*(?:of\s+)?"
+    r"(?:(?P<kind>relevant|professional|work|industry)\s+)?"
+    r"experience\b",
+    re.IGNORECASE,
+)
+
+# Handles alternate wording:
+# Experience of 2 years
+# Experience: 3 years
+EXPERIENCE_REVERSED_PATTERN = re.compile(
+    r"\bexperience\s*(?:of|:)?\s*"
+    r"(?P<low>\d+(?:\.\d+)?)"
+    r"\s*(?P<plus>\+)?"
+    r"(?:\s*(?:-|to)\s*(?P<high>\d+(?:\.\d+)?))?"
+    r"\s*(?P<unit>years?|yrs?|months?)\b",
+    re.IGNORECASE,
+)
+
+MANDATORY_CUES = (
+    "required",
+    "minimum",
+    "must have",
+    "at least",
+    "mandatory",
+)
+
+PREFERRED_CUES = (
+    "preferred",
+    "desirable",
+    "good to have",
+    "ideally",
+)
+
+
+def _normalise_heading(line: str) -> str:
+    return re.sub(r"[^a-z0-9 ]", "", line.lower()).strip()
+
+
+def _to_years(value: float, unit: str) -> float:
+    """Convert a duration into years for consistent comparison."""
+    if unit.lower().startswith("month"):
+        return round(value / 12, 4)
+    return value
+
+
+def _get_priority(line: str, section_priority: str | None) -> str:
+    lowered = line.lower()
+
+    if any(cue in lowered for cue in PREFERRED_CUES):
+        return "preferred"
+
+    if any(cue in lowered for cue in MANDATORY_CUES):
+        return "mandatory"
+
+    if section_priority:
+        return section_priority
+
+    return "unspecified"
+
+
+def _parse_experience_line(
+    line: str,
+    page_number: int,
+    section_priority: str | None,
+) -> dict[str, Any] | None:
+    """Parse an explicit experience duration from a source line."""
+
+    match = EXPERIENCE_PATTERN.search(line)
+
+    if match is None:
+        match = EXPERIENCE_REVERSED_PATTERN.search(line)
+
+    if match is None:
+        return None
+
+    low = float(match.group("low"))
+    high_text = match.group("high")
+    high = float(high_text) if high_text else None
+    unit = match.group("unit").lower()
+
+    # A plus sign means the stated duration is a minimum.
+    is_minimum = bool(match.group("plus")) or high is None
+
+    kind = match.groupdict().get("kind")
+    experience_type = kind.lower() if kind else "general"
+
+    return {
+        "category": "experience",
+        "minimum_value": low,
+        "maximum_value": high,
+        "unit": unit,
+        "minimum_years": _to_years(low, unit),
+        "maximum_years": _to_years(high, unit) if high is not None else None,
+        "experience_type": experience_type,
+        "threshold_type": "minimum" if is_minimum else "range",
+        "priority": _get_priority(line, section_priority),
+        "original_text": line.strip(),
+        "evidence": {
+            "page_number": page_number,
+            "source_text": line.strip(),
+            "source_type": "job_description_pdf",
+        },
+    }
+
+
+def extract_experience_requirements(
+    job_document: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Extract explicit experience-duration requirements.
+
+    Experience is not inferred from job titles, responsibilities or
+    candidate information. Only explicit duration statements are returned.
+    """
+    job_id = job_document.get("job_id")
+    pages = job_document.get("pages", [])
+
+    if not isinstance(pages, list) or not pages:
+        return {
+            "job_id": job_id,
+            "status": "no_source_text",
+            "requirements": [],
+            "message": "No extracted PDF pages were available.",
+        }
+
+    experience_headers = {
+        _normalise_heading(item)
+        for item in EXPERIENCE_SECTION_HEADERS
+    }
+    preferred_headers = {
+        _normalise_heading(item)
+        for item in PREFERRED_EXPERIENCE_HEADERS
+    }
+    stop_headers = {
+        _normalise_heading(item)
+        for item in STOP_SECTION_HEADERS
+    }
+
+    requirements = []
+    seen = set()
+    active_priority = None
+
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+
+        page_number = page.get("page_number")
+        page_text = page.get("text", "")
+
+        if not isinstance(page_text, str):
+            continue
+
+        for raw_line in page_text.splitlines():
+            line = raw_line.strip()
+
+            if not line:
+                continue
+
+            heading = _normalise_heading(line)
+
+            if heading in preferred_headers:
+                active_priority = "preferred"
+                continue
+
+            if heading in experience_headers:
+                active_priority = "mandatory" if heading in {
+                    "required experience",
+                    "minimum experience",
+                    "required work experience",
+                } else None
+                continue
+
+            if heading in stop_headers:
+                active_priority = None
+                continue
+
+            # Also recognize an explicit experience statement outside
+            # a dedicated experience section.
+            parsed = _parse_experience_line(
+                line=line,
+                page_number=page_number,
+                section_priority=active_priority,
+            )
+
+            if parsed is None:
+                continue
+
+            key = (
+                parsed["minimum_value"],
+                parsed["maximum_value"],
+                parsed["unit"],
+                parsed["experience_type"],
+                parsed["priority"],
+                page_number,
+            )
+
+            if key in seen:
+                continue
+
+            seen.add(key)
+            requirements.append(parsed)
+
+    if requirements:
+        status = "extracted"
+        message = "Explicit experience requirement(s) extracted."
+    else:
+        status = "not_specified"
+        message = (
+            "No explicit experience-duration requirement was "
+            "found in the job description."
+        )
+
+    return {
+        "job_id": job_id,
+        "status": status,
+        "requirements": requirements,
+        "message": message,
+    }
+
+
+
+==================================================
+FILE: backend\app\qualification\technical_skill_extractor.py
+==================================================
+
+import re
+from typing import Any
+
+
+DEGREE_SECTION_HEADERS = {
+    "eligible degree programs",
+    "eligible degrees",
+    "degree programs",
+    "eligible qualifications",
+}
+
+MANDATORY_SECTION_HEADERS = {
+    "required skills",
+    "mandatory skills",
+    "required technical skills",
+    "mandatory technical skills",
+    "essential skills",
+    "must have skills",
+}
+
+PREFERRED_SECTION_HEADERS = {
+    "preferred skills",
+    "preferred technical skills",
+    "desirable skills",
+    "good to have skills",
+    "nice to have skills",
+}
+
+OTHER_SECTION_HEADERS = {
+    "job information",
+    "responsibilities",
+    "job responsibilities",
+    "experience",
+    "certifications",
+    "certification requirements",
+    "education requirements",
+    "educational requirements",
+    "education",
+    "about the role",
+    "about the job",
+    "qualifications",
+    "requirements",
+    "minimum qualifications",
+}
+
+# Avoid treating generic labels or section headings as skills.
+IGNORED_LINES = {
+    "required skills",
+    "preferred skills",
+    "mandatory skills",
+    "required technical skills",
+    "preferred technical skills",
+    "eligible degree programs",
+    "eligible degrees",
+    "job information",
+    "responsibilities",
+}
+
+
+def _normalise_heading(line: str) -> str:
+    return re.sub(r"[^a-z0-9 ]", "", line.lower()).strip()
+
+
+def _clean_skill(line: str) -> str:
+    """Remove common PDF list markers and surrounding punctuation."""
+    return line.strip().lstrip("â€¢*-â€“â€” \t").strip(" \t:;,")
+
+
+def _extract_section_skills(
+    pages: list[dict[str, Any]],
+    target_priority: str,
+) -> list[dict[str, Any]]:
+    """Extract skill entries only from the matching PDF section."""
+
+    results = []
+    seen = set()
+    active_priority = None
+
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+
+        page_number = page.get("page_number")
+        page_text = page.get("text", "")
+
+        if not isinstance(page_text, str):
+            continue
+
+        for raw_line in page_text.splitlines():
+            line = raw_line.strip()
+
+            if not line:
+                continue
+
+            heading = _normalise_heading(line)
+
+            if heading in {
+                _normalise_heading(item)
+                for item in MANDATORY_SECTION_HEADERS
+            }:
+                active_priority = "mandatory"
+                continue
+
+            if heading in {
+                _normalise_heading(item)
+                for item in PREFERRED_SECTION_HEADERS
+            }:
+                active_priority = "preferred"
+                continue
+
+            if heading in {
+                _normalise_heading(item)
+                for item in DEGREE_SECTION_HEADERS
+            }:
+                active_priority = None
+                continue
+
+            if heading in {
+                _normalise_heading(item)
+                for item in OTHER_SECTION_HEADERS
+            }:
+                active_priority = None
+                continue
+
+            if active_priority != target_priority:
+                continue
+
+            skill = _clean_skill(line)
+
+            if not skill or skill.lower() in IGNORED_LINES:
+                continue
+
+            # Handle entries formatted as "Python, SQL" or
+            # "Python; SQL" on a single line.
+            parts = re.split(r"[,;]", skill)
+
+            for part in parts:
+                skill_name = _clean_skill(part)
+
+                if not skill_name:
+                    continue
+
+                key = (skill_name.casefold(), page_number)
+
+                if key in seen:
+                    continue
+
+                seen.add(key)
+
+                results.append({
+                    "category": "technical_skill",
+                    "skill_name": skill_name,
+                    "original_text": line,
+                    "priority": target_priority,
+                    "evidence": {
+                        "page_number": page_number,
+                        "source_text": line,
+                        "source_type": "job_description_pdf",
+                    },
+                })
+
+    return results
+
+
+def extract_technical_skills(
+    job_document: dict[str, Any],
+) -> dict[str, Any]:
+    """Extract mandatory and preferred skills from a job description."""
+
+    job_id = job_document.get("job_id")
+    pages = job_document.get("pages", [])
+
+    if not isinstance(pages, list) or not pages:
+        return {
+            "job_id": job_id,
+            "status": "no_source_text",
+            "mandatory_skills": [],
+            "preferred_skills": [],
+            "message": "No extracted PDF pages were available.",
+        }
+
+    mandatory = _extract_section_skills(pages, "mandatory")
+    preferred = _extract_section_skills(pages, "preferred")
+
+    if mandatory or preferred:
+        status = "extracted"
+        message = "Technical skills extracted by requirement priority."
+    else:
+        status = "not_specified"
+        message = "No recognized technical skill sections were found."
+
+    return {
+        "job_id": job_id,
+        "status": status,
+        "mandatory_skills": mandatory,
+        "preferred_skills": preferred,
+        "message": message,
+    }
+
+
+
+==================================================
+FILE: backend\app\qualification\requirement_priority_separator.py
+==================================================
+
+from typing import Any
+
+
+VALID_PRIORITIES = {
+    "mandatory",
+    "preferred",
+    "unspecified",
+}
+
+
+def _collect_requirements(
+    extraction_results: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Collect requirement records from the individual extractor outputs."""
+
+    collected = []
+
+    for result in extraction_results:
+        if not isinstance(result, dict):
+            continue
+
+        # Extractors such as education, degree, academic, certification
+        # and experience return their records under "requirements".
+        requirements = result.get("requirements", [])
+
+        if isinstance(requirements, list):
+            collected.extend(
+                item for item in requirements
+                if isinstance(item, dict)
+            )
+
+        # The technical skill extractor returns two separate lists.
+        for field in ("mandatory_skills", "preferred_skills"):
+            items = result.get(field, [])
+
+            if isinstance(items, list):
+                collected.extend(
+                    item for item in items
+                    if isinstance(item, dict)
+                )
+
+    return collected
+
+
+def separate_requirement_priorities(
+    *extraction_results: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Combine extracted requirements and separate them by priority.
+
+    Unspecified requirements are deliberately retained rather than
+    being incorrectly classified as mandatory or preferred.
+    """
+    results = list(extraction_results)
+    collected = _collect_requirements(results)
+
+    grouped = {
+        "mandatory": [],
+        "preferred": [],
+        "unspecified": [],
+    }
+
+    for item in collected:
+        # Copy the item so that the original extraction result
+        # is not modified.
+        requirement = dict(item)
+
+        priority = str(
+            requirement.get("priority", "unspecified")
+        ).lower().strip()
+
+        if priority not in VALID_PRIORITIES:
+            priority = "unspecified"
+
+        requirement["priority"] = priority
+        grouped[priority].append(requirement)
+
+    job_ids = {
+        result.get("job_id")
+        for result in results
+        if isinstance(result, dict) and result.get("job_id") is not None
+    }
+
+    job_id = next(iter(job_ids)) if len(job_ids) == 1 else None
+
+    return {
+        "job_id": job_id,
+        "status": "separated",
+        "mandatory": grouped["mandatory"],
+        "preferred": grouped["preferred"],
+        "unspecified": grouped["unspecified"],
+        "summary": {
+            "total_requirements": len(collected),
+            "mandatory_count": len(grouped["mandatory"]),
+            "preferred_count": len(grouped["preferred"]),
+            "unspecified_count": len(grouped["unspecified"]),
+        },
+        "message": (
+            "Requirements grouped by mandatory, preferred "
+            "and unspecified priority."
+        ),
+    }
+
+
+
+==================================================
+FILE: backend\app\qualification\requirement_validator.py
+==================================================
+
+from typing import Any
+
+
+VALID_PRIORITIES = {
+    "mandatory",
+    "preferred",
+    "unspecified",
+}
+
+VALID_STATUSES = {
+    "extracted",
+    "not_specified",
+    "no_source_text",
+}
+
+REQUIRED_FIELDS = {
+    "education": [],
+    "degree_specialization": [
+        "degree_type",
+        "degree_level",
+        "specialization",
+    ],
+    "academic_performance": [
+        "metric",
+        "minimum_value",
+    ],
+    "technical_skill": [
+        "skill_name",
+    ],
+    "certification": [
+        "certification_name",
+    ],
+    "experience": [
+        "minimum_value",
+        "unit",
+        "experience_type",
+    ],
+}
+
+
+def _get_records(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """Collect records from all supported extractor output shapes."""
+    records = []
+
+    requirements = result.get("requirements", [])
+    if isinstance(requirements, list):
+        records.extend(
+            item for item in requirements
+            if isinstance(item, dict)
+        )
+
+    for field in ("mandatory_skills", "preferred_skills"):
+        items = result.get(field, [])
+        if isinstance(items, list):
+            records.extend(
+                item for item in items
+                if isinstance(item, dict)
+            )
+
+    return records
+
+
+def _record_identity(record: dict[str, Any]) -> tuple:
+    """Build a stable identity for duplicate detection."""
+    category = record.get("category")
+
+    identity_fields = {
+        "education": ("education_level", "original_text"),
+        "degree_specialization": (
+            "degree_type",
+            "specialization",
+        ),
+        "academic_performance": (
+            "metric",
+            "minimum_value",
+            "scale_maximum",
+        ),
+        "technical_skill": ("skill_name",),
+        "certification": ("certification_name",),
+        "experience": (
+            "minimum_value",
+            "maximum_value",
+            "unit",
+            "experience_type",
+        ),
+    }
+
+    fields = identity_fields.get(category, ("original_text",))
+
+    return (
+        category,
+        *(str(record.get(field, "")).strip().casefold() for field in fields),
+        record.get("priority", "unspecified"),
+        (record.get("evidence") or {}).get("page_number"),
+    )
+
+
+def _validate_record(
+    record: dict[str, Any],
+    index: int,
+    errors: list[str],
+    warnings: list[str],
+) -> None:
+    """Validate one extracted requirement record."""
+
+    prefix = f"Record {index}"
+
+    category = record.get("category")
+
+    if not category:
+        errors.append(f"{prefix}: missing category.")
+        return
+
+    if category not in REQUIRED_FIELDS:
+        errors.append(
+            f"{prefix}: unsupported category '{category}'."
+        )
+        return
+
+    for field in REQUIRED_FIELDS[category]:
+        value = record.get(field)
+
+        if value is None or (
+            isinstance(value, str) and not value.strip()
+        ):
+            errors.append(
+                f"{prefix}: missing required field '{field}'."
+            )
+
+    priority = record.get("priority", "unspecified")
+
+    if priority not in VALID_PRIORITIES:
+        errors.append(
+            f"{prefix}: invalid priority '{priority}'."
+        )
+
+    evidence = record.get("evidence")
+
+    if not isinstance(evidence, dict):
+        errors.append(f"{prefix}: missing or invalid evidence object.")
+    else:
+        page_number = evidence.get("page_number")
+
+        if (
+            not isinstance(page_number, int)
+            or isinstance(page_number, bool)
+            or page_number < 1
+        ):
+            errors.append(
+                f"{prefix}: evidence page_number must be a positive integer."
+            )
+
+        source_text = evidence.get("source_text")
+
+        if not isinstance(source_text, str) or not source_text.strip():
+            errors.append(
+                f"{prefix}: evidence source_text is missing or empty."
+            )
+
+        if not evidence.get("source_type"):
+            warnings.append(
+                f"{prefix}: evidence source_type is not specified."
+            )
+
+    original_text = record.get("original_text")
+
+    if not isinstance(original_text, str) or not original_text.strip():
+        errors.append(
+            f"{prefix}: original_text is missing or empty."
+        )
+
+    if category == "degree_specialization":
+        if record.get("degree_level") not in {"bachelor", "master"}:
+            errors.append(
+                f"{prefix}: unsupported degree_level."
+            )
+
+    if category == "academic_performance":
+        if record.get("metric") not in {"CGPA", "GPA", "percentage"}:
+            errors.append(
+                f"{prefix}: unsupported academic metric."
+            )
+
+        value = record.get("minimum_value")
+        scale = record.get("scale_maximum")
+
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            errors.append(
+                f"{prefix}: academic threshold must be numeric."
+            )
+        elif value < 0:
+            errors.append(
+                f"{prefix}: academic threshold cannot be negative."
+            )
+
+        if scale is not None:
+            if not isinstance(scale, (int, float)) or isinstance(scale, bool):
+                errors.append(
+                    f"{prefix}: academic scale maximum must be numeric."
+                )
+            elif isinstance(value, (int, float)) and scale <= value:
+                errors.append(
+                    f"{prefix}: academic scale maximum must exceed the threshold."
+                )
+
+    if category == "experience":
+        minimum = record.get("minimum_value")
+        maximum = record.get("maximum_value")
+        minimum_years = record.get("minimum_years")
+
+        if (
+            not isinstance(minimum, (int, float))
+            or isinstance(minimum, bool)
+            or minimum < 0
+        ):
+            errors.append(
+                f"{prefix}: experience minimum must be a non-negative number."
+            )
+
+        if maximum is not None:
+            if (
+                not isinstance(maximum, (int, float))
+                or isinstance(maximum, bool)
+                or maximum < minimum
+            ):
+                errors.append(
+                    f"{prefix}: experience maximum must be numeric and "
+                    "greater than or equal to the minimum."
+                )
+
+        if record.get("unit", "").lower() not in {
+            "year", "years", "yr", "yrs", "month", "months"
+        }:
+            errors.append(
+                f"{prefix}: unsupported experience unit."
+            )
+
+        if (
+            not isinstance(minimum_years, (int, float))
+            or isinstance(minimum_years, bool)
+            or minimum_years < 0
+        ):
+            errors.append(
+                f"{prefix}: normalized minimum_years is invalid."
+            )
+
+
+def validate_job_requirements(
+    *extraction_results: dict[str, Any],
+) -> dict[str, Any]:
+    """
+    Validate extracted requirements from all Phase 3.2 extractors.
+
+    Checks structure, evidence, priority, job IDs, extraction statuses,
+    numeric values and duplicate records.
+    """
+    errors = []
+    warnings = []
+    all_records = []
+    job_ids = set()
+    extractor_statuses = []
+
+    for result_index, result in enumerate(extraction_results, start=1):
+        if not isinstance(result, dict):
+            errors.append(
+                f"Extractor result {result_index} is not a dictionary."
+            )
+            continue
+
+        job_id = result.get("job_id")
+        if job_id is not None:
+            job_ids.add(job_id)
+
+        status = result.get("status")
+
+        if status not in VALID_STATUSES:
+            errors.append(
+                f"Extractor result {result_index}: invalid status '{status}'."
+            )
+        else:
+            extractor_statuses.append(status)
+
+        records = _get_records(result)
+
+        if status == "extracted" and not records:
+            errors.append(
+                f"Extractor result {result_index}: status is 'extracted' "
+                "but no requirement records were returned."
+            )
+
+        if status == "not_specified" and records:
+            errors.append(
+                f"Extractor result {result_index}: status is "
+                "'not_specified' but records were returned."
+            )
+
+        if status == "no_source_text":
+            if records:
+                errors.append(
+                    f"Extractor result {result_index}: records exist "
+                    "despite 'no_source_text' status."
+                )
+            else:
+                warnings.append(
+                    f"Extractor result {result_index}: source text was "
+                    "unavailable; extraction could not be evaluated."
+                )
+
+        all_records.extend(records)
+
+    if len(job_ids) > 1:
+        errors.append(
+            f"Multiple job IDs found in one validation batch: "
+            f"{sorted(job_ids)}."
+        )
+
+    seen = set()
+
+    for index, record in enumerate(all_records, start=1):
+        _validate_record(record, index, errors, warnings)
+
+        identity = _record_identity(record)
+
+        if identity in seen:
+            errors.append(
+                f"Record {index}: duplicate requirement detected."
+            )
+        else:
+            seen.add(identity)
+
+    counts = {
+        "total_requirements": len(all_records),
+        "mandatory": sum(
+            item.get("priority") == "mandatory"
+            for item in all_records
+        ),
+        "preferred": sum(
+            item.get("priority") == "preferred"
+            for item in all_records
+        ),
+        "unspecified": sum(
+            item.get("priority", "unspecified") == "unspecified"
+            for item in all_records
+        ),
+    }
+
+    is_valid = len(errors) == 0
+
+    return {
+        "job_id": next(iter(job_ids)) if len(job_ids) == 1 else None,
+        "status": "valid" if is_valid else "invalid",
+        "is_valid": is_valid,
+        "errors": errors,
+        "warnings": warnings,
+        "summary": {
+            **counts,
+            "error_count": len(errors),
+            "warning_count": len(warnings),
+            "extractor_results_checked": len(extraction_results),
+        },
+        "message": (
+            "All extracted requirement records passed structural validation."
+            if is_valid
+            else "Requirement validation found structural errors."
+        ),
+    }
+
+
+
+==================================================
+FILE: backend\app\qualification\requirement_categories.py
+==================================================
+"""
+HireVerify AI - Job Requirement Categories
+
+Defines the requirement taxonomy and priority classification
+used by the job description extraction pipeline.
+
+This module contains deterministic definitions only.
+It does not extract requirements or call an LLM.
+"""
+
+from enum import Enum
+
+
+class RequirementCategory(str, Enum):
+    """Types of requirements that can appear in a job description."""
+
+    EDUCATION = "education"
+    DEGREE_SPECIALIZATION = "degree_specialization"
+    ACADEMIC_PERFORMANCE = "academic_performance"
+    TECHNICAL_SKILL = "technical_skill"
+    CERTIFICATION = "certification"
+    EXPERIENCE = "experience"
+
+
+class RequirementPriority(str, Enum):
+    """How strongly a job description expresses a requirement."""
+
+    MANDATORY = "mandatory"
+    PREFERRED = "preferred"
+    UNSPECIFIED = "unspecified"
+
+
+# Descriptions help keep the taxonomy consistent across extraction modules.
+CATEGORY_DESCRIPTIONS = {
+    RequirementCategory.EDUCATION: (
+        "Minimum educational qualification or education level."
+    ),
+    RequirementCategory.DEGREE_SPECIALIZATION: (
+        "Eligible degree titles, academic disciplines and specializations."
+    ),
+    RequirementCategory.ACADEMIC_PERFORMANCE: (
+        "Minimum CGPA, GPA, percentage, grade or academic classification."
+    ),
+    RequirementCategory.TECHNICAL_SKILL: (
+        "Programming languages, frameworks, tools, platforms and "
+        "technical concepts."
+    ),
+    RequirementCategory.CERTIFICATION: (
+        "Named professional, academic or technical certifications."
+    ),
+    RequirementCategory.EXPERIENCE: (
+        "Required experience duration, roles, responsibilities or "
+        "industry/domain experience."
+    ),
+}
+
+
+# Connects the roadmap's extraction tasks to their categories.
+TASK_CATEGORY_MAP = {
+    "3.2.2": RequirementCategory.EDUCATION,
+    "3.2.3": RequirementCategory.DEGREE_SPECIALIZATION,
+    "3.2.4": RequirementCategory.ACADEMIC_PERFORMANCE,
+    "3.2.5": RequirementCategory.TECHNICAL_SKILL,
+    "3.2.6": RequirementCategory.TECHNICAL_SKILL,
+    "3.2.7": RequirementCategory.CERTIFICATION,
+    "3.2.8": RequirementCategory.EXPERIENCE,
+}
+
+
+def get_category_description(
+    category: RequirementCategory,
+) -> str:
+    """Return the description for a requirement category."""
+
+    if not isinstance(category, RequirementCategory):
+        raise ValueError(
+            f"Unsupported requirement category: {category}"
+        )
+
+    return CATEGORY_DESCRIPTIONS[category]
+
+
+def get_category_for_task(
+    task_number: str,
+) -> RequirementCategory:
+    """Return the category associated with a roadmap task."""
+
+    try:
+        return TASK_CATEGORY_MAP[task_number]
+    except KeyError as exc:
+        raise ValueError(
+            f"Unknown requirement extraction task: {task_number}"
+        ) from exc
+
+
+def get_all_categories() -> list[RequirementCategory]:
+    """Return all supported requirement categories."""
+
+    return list(RequirementCategory)
+
+
+def get_all_priorities() -> list[RequirementPriority]:
+    """Return all supported requirement priorities."""
+
+    return list(RequirementPriority)
+
+
+==================================================
+FILE: backend\app\qualification\matching\matching_result_builder.py
+==================================================
+
+"""
+HireVerify AI
+Phase 3.5.10 - Requirement-Level Outcome Classification
+
+Combines requirement-level matching results from the seven
+qualification categories and builds a validated candidate-job result.
+"""
+
+from collections import Counter
+from typing import Iterable, Optional
+
+from .matching_schemas import (
+    CandidateJobMatchingResult,
+    MatchStatus,
+    MatchingSummary,
+    RequirementMatch,
+)
+
+
+def _status_value(status) -> str:
+    """Return the string value of an enum or string status."""
+    return str(getattr(status, "value", status))
+
+
+def build_matching_summary(
+    requirement_matches: Iterable[RequirementMatch],
+) -> MatchingSummary:
+    """
+    Calculate aggregate counts from individual requirement outcomes.
+
+    Each requirement contributes to exactly one status count.
+    """
+
+    matches = [
+        RequirementMatch.model_validate(match)
+        for match in requirement_matches
+    ]
+
+    counts = Counter(
+        _status_value(match.status)
+        for match in matches
+    )
+
+    valid_statuses = {
+        MatchStatus.MATCHED.value,
+        MatchStatus.PARTIALLY_MATCHED.value,
+        MatchStatus.NOT_EVIDENCED.value,
+        MatchStatus.NEEDS_REVIEW.value,
+    }
+
+    unknown_statuses = set(counts) - valid_statuses
+
+    if unknown_statuses:
+        raise ValueError(
+            f"Unsupported matching statuses: {sorted(unknown_statuses)}"
+        )
+
+    return MatchingSummary(
+        total_requirements=len(matches),
+        matched=counts[MatchStatus.MATCHED.value],
+        partially_matched=counts[
+            MatchStatus.PARTIALLY_MATCHED.value
+        ],
+        not_evidenced=counts[
+            MatchStatus.NOT_EVIDENCED.value
+        ],
+        needs_review=counts[
+            MatchStatus.NEEDS_REVIEW.value
+        ],
+    )
+
+
+def build_candidate_job_matching_result(
+    candidate_id: str,
+    job_id: str,
+    requirement_matches: Iterable[RequirementMatch],
+    candidate_name: Optional[str] = None,
+    job_title: Optional[str] = None,
+    warnings: Optional[list[str]] = None,
+) -> CandidateJobMatchingResult:
+    """
+    Build a complete candidate-job qualification matching result.
+
+    Inputs:
+        candidate_id:
+            Candidate identifier.
+
+        job_id:
+            Job description identifier.
+
+        requirement_matches:
+            Combined outputs from the education, degree, academic,
+            mandatory skill, preferred skill, certification and
+            experience matchers.
+
+        candidate_name:
+            Optional candidate name.
+
+        job_title:
+            Optional job title.
+
+        warnings:
+            Optional workflow-level warnings.
+
+    The summary is always calculated from the individual results.
+    Requirement priority and evidence are preserved.
+    """
+
+    if not isinstance(candidate_id, str) or not candidate_id.strip():
+        raise ValueError("candidate_id must be a non-empty string.")
+
+    if not isinstance(job_id, str) or not job_id.strip():
+        raise ValueError("job_id must be a non-empty string.")
+
+    if requirement_matches is None:
+        raise ValueError("requirement_matches cannot be None.")
+
+    matches = [
+        RequirementMatch.model_validate(match)
+        for match in requirement_matches
+    ]
+
+    summary = build_matching_summary(matches)
+
+    return CandidateJobMatchingResult(
+        candidate_id=candidate_id.strip(),
+        candidate_name=candidate_name,
+        job_id=job_id.strip(),
+        job_title=job_title,
+        requirement_matches=matches,
+        summary=summary,
+        warnings=warnings or [],
+    )
+
+
+
+==================================================
+FILE: backend\app\qualification\matching\gap_analyzer.py
+==================================================
+
+from typing import Union
+
+from .matching_schemas import (
+    CandidateJobMatchingResult,
+    MatchStatus,
+    RequirementPriority,
+)
+
+from .gap_analysis_schemas import (
+    GapAnalysisSummary,
+    PriorityGapBreakdown,
+    QualificationGapAnalysis,
+)
+
+
+def _enum_value(value) -> str:
+    """Return a consistent string representation of an enum value."""
+    return str(getattr(value, "value", value))
+
+
+def _build_priority_breakdown(requirements, priority):
+    """Separate gaps by outcome for a specific requirement priority."""
+
+    selected = [
+        requirement
+        for requirement in requirements
+        if _enum_value(requirement.priority) == priority
+    ]
+
+    partially_matched = [
+        requirement
+        for requirement in selected
+        if _enum_value(requirement.status)
+        == MatchStatus.PARTIALLY_MATCHED.value
+    ]
+
+    unsupported = [
+        requirement
+        for requirement in selected
+        if _enum_value(requirement.status)
+        == MatchStatus.NOT_EVIDENCED.value
+    ]
+
+    cannot_assess = [
+        requirement
+        for requirement in selected
+        if _enum_value(requirement.status)
+        == MatchStatus.NEEDS_REVIEW.value
+    ]
+
+    return PriorityGapBreakdown(
+        partially_matched=partially_matched,
+        unsupported=unsupported,
+        cannot_assess=cannot_assess,
+        total_gaps=(
+            len(partially_matched)
+            + len(unsupported)
+            + len(cannot_assess)
+        ),
+    )
+
+
+def _build_gap_summary(
+    total_requirements,
+    matched,
+    partially_matched,
+    unsupported,
+    cannot_assess,
+    mandatory_gaps,
+    preferred_gaps,
+    unspecified_priority_gaps,
+):
+    """Generate a deterministic summary from categorized results."""
+
+    matched_count = len(matched)
+    partial_count = len(partially_matched)
+    unsupported_count = len(unsupported)
+    cannot_assess_count = len(cannot_assess)
+
+    total_gaps = (
+        partial_count
+        + unsupported_count
+        + cannot_assess_count
+    )
+
+    mandatory_count = mandatory_gaps.total_gaps
+    preferred_count = preferred_gaps.total_gaps
+    unspecified_count = unspecified_priority_gaps.total_gaps
+
+    summary_parts = [
+        f"{matched_count} of {total_requirements} requirements are matched.",
+        f"{partial_count} are partially matched.",
+        f"{unsupported_count} have no supporting evidence.",
+        f"{cannot_assess_count} cannot currently be assessed.",
+    ]
+
+    if mandatory_count:
+        summary_parts.append(
+            f"{mandatory_count} gaps are mandatory requirements."
+        )
+
+    if preferred_count:
+        summary_parts.append(
+            f"{preferred_count} gaps are preferred requirements."
+        )
+
+    if unspecified_count:
+        summary_parts.append(
+            f"{unspecified_count} gaps have unspecified priority."
+        )
+
+    if total_gaps == 0:
+        summary_parts.append(
+            "No qualification gaps were identified."
+        )
+
+    if cannot_assess_count:
+        summary_parts.append(
+            "Human review is required for requirements that cannot "
+            "be assessed."
+        )
+
+    recommendations = []
+
+    if unsupported_count:
+        recommendations.append(
+            "Review unsupported requirements and determine whether "
+            "additional candidate documentation is needed."
+        )
+
+    if partial_count:
+        recommendations.append(
+            "Review partially matched requirements to determine "
+            "which qualification details remain unmet or unclear."
+        )
+
+    if cannot_assess_count:
+        recommendations.append(
+            "Route requirements that cannot be assessed for human review."
+        )
+
+    if mandatory_count:
+        recommendations.append(
+            "Prioritize review of mandatory qualification gaps."
+        )
+
+    if preferred_count:
+        recommendations.append(
+            "Review preferred qualification gaps separately from "
+            "mandatory requirements."
+        )
+
+    if unspecified_count:
+        recommendations.append(
+            "Clarify the priority of requirements marked as unspecified."
+        )
+
+    if not recommendations:
+        recommendations.append(
+            "No qualification-gap follow-up is currently indicated."
+        )
+
+    return GapAnalysisSummary(
+        total_requirements=total_requirements,
+        matched_count=matched_count,
+        partially_matched_count=partial_count,
+        unsupported_count=unsupported_count,
+        cannot_assess_count=cannot_assess_count,
+        total_gaps=total_gaps,
+        mandatory_gap_count=mandatory_count,
+        preferred_gap_count=preferred_count,
+        unspecified_priority_gap_count=unspecified_count,
+        review_required=cannot_assess_count > 0,
+        summary_text=" ".join(summary_parts),
+        recommendations=recommendations,
+    )
+
+
+def analyze_qualification_gaps(
+    matching_result: Union[CandidateJobMatchingResult, dict],
+) -> QualificationGapAnalysis:
+    """
+    Categorize requirement-level matching results into:
+
+    1. Matched requirements.
+    2. Partially matched requirements.
+    3. Requirements without supporting evidence.
+    4. Requirements that cannot be assessed.
+
+    Additionally:
+    - Separate gaps by mandatory, preferred, and unspecified priority.
+    - Generate a deterministic qualification gap summary.
+    - Validate all categories, priorities, IDs, and summary counts.
+
+    This function consumes the existing matching engine output.
+    It does not perform qualification matching again.
+    """
+
+    if isinstance(matching_result, dict):
+        matching_result = CandidateJobMatchingResult.model_validate(
+            matching_result
+        )
+
+    elif not isinstance(
+        matching_result,
+        CandidateJobMatchingResult,
+    ):
+        raise TypeError(
+            "matching_result must be a CandidateJobMatchingResult "
+            "or a compatible dictionary."
+        )
+
+    matched = []
+    partially_matched = []
+    unsupported = []
+    cannot_assess = []
+
+    for requirement in matching_result.requirement_matches:
+        status = _enum_value(requirement.status)
+
+        if status == MatchStatus.MATCHED.value:
+            matched.append(requirement)
+
+        elif status == MatchStatus.PARTIALLY_MATCHED.value:
+            partially_matched.append(requirement)
+
+        elif status == MatchStatus.NOT_EVIDENCED.value:
+            unsupported.append(requirement)
+
+        elif status == MatchStatus.NEEDS_REVIEW.value:
+            cannot_assess.append(requirement)
+
+        else:
+            raise ValueError(
+                f"Unsupported requirement status: {status}"
+            )
+
+    # 3.6.5 â€” Separate gaps by requirement priority.
+    all_gaps = (
+        partially_matched
+        + unsupported
+        + cannot_assess
+    )
+
+    mandatory_gaps = _build_priority_breakdown(
+        all_gaps,
+        RequirementPriority.MANDATORY.value,
+    )
+
+    preferred_gaps = _build_priority_breakdown(
+        all_gaps,
+        RequirementPriority.PREFERRED.value,
+    )
+
+    unspecified_priority_gaps = _build_priority_breakdown(
+        all_gaps,
+        RequirementPriority.NOT_SPECIFIED.value,
+    )
+
+    total_requirements = len(
+        matching_result.requirement_matches
+    )
+
+    # 3.6.6 â€” Generate the candidate-level gap summary.
+    summary = _build_gap_summary(
+        total_requirements=total_requirements,
+        matched=matched,
+        partially_matched=partially_matched,
+        unsupported=unsupported,
+        cannot_assess=cannot_assess,
+        mandatory_gaps=mandatory_gaps,
+        preferred_gaps=preferred_gaps,
+        unspecified_priority_gaps=unspecified_priority_gaps,
+    )
+
+    # 3.6.7 â€” Pydantic validators check the complete result.
+    return QualificationGapAnalysis(
+        candidate_id=matching_result.candidate_id,
+        candidate_name=matching_result.candidate_name,
+        job_id=matching_result.job_id,
+        job_title=matching_result.job_title,
+        total_requirements=total_requirements,
+        matched_requirements=matched,
+        partially_matched_requirements=partially_matched,
+        unsupported_requirements=unsupported,
+        cannot_assess_requirements=cannot_assess,
+        mandatory_gaps=mandatory_gaps,
+        preferred_gaps=preferred_gaps,
+        unspecified_priority_gaps=unspecified_priority_gaps,
+        summary=summary,
+        warnings=list(matching_result.warnings),
+    )
+
+
+
+==================================================
+FILE: backend\app\qualification\matching\evidence_attachment.py
+==================================================
+
+from typing import Any
+
+from ..qualification_schemas import SourceOrigin
+
+
+def build_requirement_source(
+    requirement: dict[str, Any],
+    field_path: str,
+) -> tuple[list[SourceOrigin], list[str]]:
+    """
+    Convert extracted job-description evidence into SourceOrigin
+    records without inventing missing source information.
+    """
+
+    evidence = requirement.get("evidence")
+
+    if not isinstance(evidence, dict):
+        return [], [
+            "Job-description evidence is missing or unavailable."
+        ]
+
+    source_type = evidence.get("source_type")
+    page_number = evidence.get("page_number")
+    source_text = evidence.get("source_text")
+
+    if not source_type and not source_text and page_number is None:
+        return [], [
+            "Job-description evidence contains no usable source details."
+        ]
+
+    valid_page_number = (
+        page_number
+        if isinstance(page_number, int)
+        and not isinstance(page_number, bool)
+        and page_number >= 1
+        else None
+    )
+
+    valid_source_text = (
+        source_text.strip()
+        if isinstance(source_text, str) and source_text.strip()
+        else None
+    )
+
+    source = SourceOrigin(
+        document_type=(
+            str(source_type).strip()
+            if source_type
+            else "job_description"
+        ),
+        field_path=field_path,
+        source_file=None,
+        page_number=valid_page_number,
+        source_text=valid_source_text,
+    )
+
+    warnings = []
+
+    if valid_page_number is None:
+        warnings.append(
+            "The job-description evidence does not contain a valid page number."
+        )
+
+    if valid_source_text is None:
+        warnings.append(
+            "The job-description evidence does not contain extracted source text."
+        )
+
+    return [source], warnings
+
+
+
+==================================================
+FILE: backend\app\qualification\matching\matching_schemas.py
+==================================================
+
+from enum import Enum
+from typing import List, Optional, Literal
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from ..qualification_schemas import SourceOrigin
+
+
+# --------------------------------------------------
+# 1. REQUIREMENT CATEGORIES
+# --------------------------------------------------
+
+class RequirementCategory(str, Enum):
+    EDUCATION = "education"
+    DEGREE = "degree"
+    ACADEMIC = "academic"
+    MANDATORY_SKILL = "mandatory_skill"
+    PREFERRED_SKILL = "preferred_skill"
+    CERTIFICATION = "certification"
+    EXPERIENCE = "experience"
+
+
+# --------------------------------------------------
+# 2. REQUIREMENT PRIORITY
+# --------------------------------------------------
+
+class RequirementPriority(str, Enum):
+    MANDATORY = "mandatory"
+    PREFERRED = "preferred"
+    NOT_SPECIFIED = "not_specified"
+
+
+# --------------------------------------------------
+# 3. MATCHING STATUS
+# --------------------------------------------------
+
+class MatchStatus(str, Enum):
+    MATCHED = "matched"
+    PARTIALLY_MATCHED = "partially_matched"
+    NOT_EVIDENCED = "not_evidenced"
+    NEEDS_REVIEW = "needs_review"
+
+
+# --------------------------------------------------
+# 4. INDIVIDUAL REQUIREMENT MATCH
+# --------------------------------------------------
+
+
+class RequirementMatch(BaseModel):
+    """
+    Represents the result of comparing one job requirement
+    against a candidate's normalized qualification profile.
+    """
+
+    model_config = ConfigDict(
+        use_enum_values=True,
+        validate_assignment=True
+    )
+
+    requirement_id: str = Field(
+        ...,
+        min_length=1,
+        description="Unique identifier for this job requirement."
+    )
+
+    category: RequirementCategory
+
+    requirement_text: str = Field(
+        ...,
+        min_length=1,
+        description="Original requirement extracted from the job description."
+    )
+
+    normalized_requirement: Optional[str] = None
+
+    priority: RequirementPriority = RequirementPriority.NOT_SPECIFIED
+
+    status: MatchStatus
+
+    matched_candidate_values: List[str] = Field(
+        default_factory=list,
+        description="Candidate values that satisfy the requirement."
+    )
+
+    # Candidate-side evidence
+    candidate_sources: List[SourceOrigin] = Field(
+        default_factory=list,
+        description="Source references for the candidate information used."
+    )
+
+    # Job-description-side evidence
+    requirement_sources: List[SourceOrigin] = Field(
+        default_factory=list,
+        description=(
+            "Original job description references supporting "
+            "this requirement, including source text and page."
+        ),
+    )
+
+    # Evidence quality warnings
+    evidence_warnings: List[str] = Field(
+        default_factory=list,
+        description=(
+            "Records unavailable or incomplete source references "
+            "without inventing evidence."
+        ),
+    )
+
+    explanation: str = Field(
+        ...,
+        min_length=1,
+        description="Reason for the matching decision."
+    )
+
+    warnings: List[str] = Field(default_factory=list)
+
+    matching_method: Optional[
+        Literal["exact", "alias", "semantic", "uncertain", "unmatched"]
+    ] = None
+
+    semantic_similarity: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Cosine similarity score for a potential semantic skill match. "
+            "This score does not independently establish qualification."
+        ),
+    )
+
+# --------------------------------------------------
+# 5. MATCHING SUMMARY
+# --------------------------------------------------
+
+class MatchingSummary(BaseModel):
+    """
+    Aggregate statistics for all evaluated requirements.
+    """
+
+    total_requirements: int = Field(default=0, ge=0)
+
+    matched: int = Field(default=0, ge=0)
+
+    partially_matched: int = Field(default=0, ge=0)
+
+    not_evidenced: int = Field(default=0, ge=0)
+
+    needs_review: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def validate_summary_counts(self):
+        calculated_total = (
+            self.matched
+            + self.partially_matched
+            + self.not_evidenced
+            + self.needs_review
+        )
+
+        if calculated_total != self.total_requirements:
+            raise ValueError(
+                "total_requirements must equal the sum "
+                "of all matching status counts."
+            )
+
+        return self
+
+
+# --------------------------------------------------
+# 6. COMPLETE CANDIDATE-JOB MATCHING RESULT
+# --------------------------------------------------
+
+class CandidateJobMatchingResult(BaseModel):
+    """
+    Complete qualification matching result for one
+    candidate against one job description.
+    """
+
+    model_config = ConfigDict(
+        use_enum_values=True,
+        validate_assignment=True
+    )
+
+    candidate_id: str
+
+    candidate_name: Optional[str] = None
+
+    job_id: str
+
+    job_title: Optional[str] = None
+
+    requirement_matches: List[RequirementMatch] = Field(
+        default_factory=list
+    )
+
+    summary: MatchingSummary = Field(
+        default_factory=MatchingSummary
+    )
+
+    warnings: List[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_requirement_summary(self):
+        matches = self.requirement_matches
+
+        expected = {
+            "matched": 0,
+            "partially_matched": 0,
+            "not_evidenced": 0,
+            "needs_review": 0,
+        }
+
+        for match in matches:
+            expected[match.status] += 1
+
+        actual = self.summary
+
+        if (
+            actual.total_requirements != len(matches)
+            or actual.matched != expected["matched"]
+            or actual.partially_matched != expected["partially_matched"]
+            or actual.not_evidenced != expected["not_evidenced"]
+            or actual.needs_review != expected["needs_review"]
+        ):
+            raise ValueError(
+                "Matching summary does not correspond "
+                "to the individual requirement results."
+            )
+
+        return self
+
+
+
+==================================================
+FILE: backend\app\qualification\matching\gap_analysis_schemas.py
+==================================================
+
+from typing import List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .matching_schemas import (
+    MatchStatus,
+    RequirementMatch,
+    RequirementPriority,
+)
+
+
+def _enum_value(value) -> str:
+    """Normalize enum instances and serialized enum values."""
+    return str(getattr(value, "value", value))
+
+
+class PriorityGapBreakdown(BaseModel):
+    """Gaps grouped by outcome for one requirement priority."""
+
+    model_config = ConfigDict(
+        use_enum_values=True,
+        validate_assignment=True,
+    )
+
+    partially_matched: List[RequirementMatch] = Field(
+        default_factory=list
+    )
+    unsupported: List[RequirementMatch] = Field(
+        default_factory=list
+    )
+    cannot_assess: List[RequirementMatch] = Field(
+        default_factory=list
+    )
+    total_gaps: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def validate_priority_gap_counts(self):
+        expected_statuses = [
+            (
+                "partially_matched",
+                self.partially_matched,
+                MatchStatus.PARTIALLY_MATCHED.value,
+            ),
+            (
+                "unsupported",
+                self.unsupported,
+                MatchStatus.NOT_EVIDENCED.value,
+            ),
+            (
+                "cannot_assess",
+                self.cannot_assess,
+                MatchStatus.NEEDS_REVIEW.value,
+            ),
+        ]
+
+        all_ids = set()
+        actual_total = 0
+
+        for field_name, requirements, expected_status in expected_statuses:
+            for requirement in requirements:
+                actual_status = _enum_value(requirement.status)
+
+                if actual_status != expected_status:
+                    raise ValueError(
+                        f"{field_name} contains {requirement.requirement_id} "
+                        f"with status {actual_status!r}; "
+                        f"expected {expected_status!r}."
+                    )
+
+                if requirement.requirement_id in all_ids:
+                    raise ValueError(
+                        "A requirement cannot appear more than once "
+                        "inside a priority gap breakdown: "
+                        f"{requirement.requirement_id}"
+                    )
+
+                all_ids.add(requirement.requirement_id)
+                actual_total += 1
+
+        if self.total_gaps != actual_total:
+            raise ValueError(
+                "total_gaps must equal the number of requirements "
+                "in this priority breakdown."
+            )
+
+        return self
+
+
+class GapAnalysisSummary(BaseModel):
+    """Deterministic candidate-level qualification gap summary."""
+
+    model_config = ConfigDict(
+        validate_assignment=True,
+    )
+
+    total_requirements: int = Field(default=0, ge=0)
+    matched_count: int = Field(default=0, ge=0)
+    partially_matched_count: int = Field(default=0, ge=0)
+    unsupported_count: int = Field(default=0, ge=0)
+    cannot_assess_count: int = Field(default=0, ge=0)
+
+    total_gaps: int = Field(default=0, ge=0)
+
+    mandatory_gap_count: int = Field(default=0, ge=0)
+    preferred_gap_count: int = Field(default=0, ge=0)
+    unspecified_priority_gap_count: int = Field(default=0, ge=0)
+
+    review_required: bool = False
+    summary_text: str = Field(..., min_length=1)
+    recommendations: List[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_summary_counts(self):
+        expected_total = (
+            self.matched_count
+            + self.partially_matched_count
+            + self.unsupported_count
+            + self.cannot_assess_count
+        )
+
+        if self.total_requirements != expected_total:
+            raise ValueError(
+                "Summary total_requirements must equal the sum "
+                "of all four requirement outcome counts."
+            )
+
+        expected_gaps = (
+            self.partially_matched_count
+            + self.unsupported_count
+            + self.cannot_assess_count
+        )
+
+        if self.total_gaps != expected_gaps:
+            raise ValueError(
+                "Summary total_gaps must equal partially matched, "
+                "unsupported, and cannot-assess counts."
+            )
+
+        priority_total = (
+            self.mandatory_gap_count
+            + self.preferred_gap_count
+            + self.unspecified_priority_gap_count
+        )
+
+        if self.total_gaps != priority_total:
+            raise ValueError(
+                "Priority gap counts must add up to total_gaps."
+            )
+
+        if self.review_required != (self.cannot_assess_count > 0):
+            raise ValueError(
+                "review_required must be true exactly when at least "
+                "one requirement cannot be assessed."
+            )
+
+        return self
+
+
+class QualificationGapAnalysis(BaseModel):
+    """
+    Categorized qualification matching results for one candidate
+    against one job.
+
+    Every evaluated requirement appears in exactly one outcome
+    category. Every gap also appears in exactly one priority group.
+    """
+
+    model_config = ConfigDict(
+        use_enum_values=True,
+        validate_assignment=True,
+    )
+
+    candidate_id: str = Field(..., min_length=1)
+    candidate_name: Optional[str] = None
+
+    job_id: str = Field(..., min_length=1)
+    job_title: Optional[str] = None
+
+    total_requirements: int = Field(default=0, ge=0)
+
+    # 3.6.1
+    matched_requirements: List[RequirementMatch] = Field(
+        default_factory=list
+    )
+
+    # 3.6.2
+    partially_matched_requirements: List[RequirementMatch] = Field(
+        default_factory=list
+    )
+
+    # 3.6.3
+    unsupported_requirements: List[RequirementMatch] = Field(
+        default_factory=list
+    )
+
+    # 3.6.4
+    cannot_assess_requirements: List[RequirementMatch] = Field(
+        default_factory=list
+    )
+
+    # 3.6.5
+    mandatory_gaps: PriorityGapBreakdown = Field(
+        default_factory=PriorityGapBreakdown
+    )
+    preferred_gaps: PriorityGapBreakdown = Field(
+        default_factory=PriorityGapBreakdown
+    )
+    unspecified_priority_gaps: PriorityGapBreakdown = Field(
+        default_factory=PriorityGapBreakdown
+    )
+
+    # 3.6.6
+    summary: GapAnalysisSummary
+
+    warnings: List[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_gap_analysis(self):
+        outcome_categories = [
+            (
+                "matched_requirements",
+                self.matched_requirements,
+                MatchStatus.MATCHED.value,
+            ),
+            (
+                "partially_matched_requirements",
+                self.partially_matched_requirements,
+                MatchStatus.PARTIALLY_MATCHED.value,
+            ),
+            (
+                "unsupported_requirements",
+                self.unsupported_requirements,
+                MatchStatus.NOT_EVIDENCED.value,
+            ),
+            (
+                "cannot_assess_requirements",
+                self.cannot_assess_requirements,
+                MatchStatus.NEEDS_REVIEW.value,
+            ),
+        ]
+
+        all_requirements = []
+        seen_ids = set()
+
+        for category_name, requirements, expected_status in outcome_categories:
+            for requirement in requirements:
+                actual_status = _enum_value(requirement.status)
+
+                if actual_status != expected_status:
+                    raise ValueError(
+                        f"{category_name} contains requirement "
+                        f"{requirement.requirement_id} with status "
+                        f"{actual_status!r}; expected {expected_status!r}."
+                    )
+
+                requirement_id = requirement.requirement_id
+
+                if requirement_id in seen_ids:
+                    raise ValueError(
+                        "A requirement must appear in exactly one "
+                        "outcome category. Duplicate ID: "
+                        f"{requirement_id}"
+                    )
+
+                seen_ids.add(requirement_id)
+                all_requirements.append(requirement)
+
+        if len(all_requirements) != self.total_requirements:
+            raise ValueError(
+                "total_requirements must equal the number of "
+                "requirements across all outcome categories."
+            )
+
+        # Matched requirements are not gaps.
+        gap_requirements = (
+            self.partially_matched_requirements
+            + self.unsupported_requirements
+            + self.cannot_assess_requirements
+        )
+
+        # Build the expected priority grouping from the outcome lists.
+        expected_priority_ids = {
+            RequirementPriority.MANDATORY.value: set(),
+            RequirementPriority.PREFERRED.value: set(),
+            RequirementPriority.NOT_SPECIFIED.value: set(),
+        }
+
+        for requirement in gap_requirements:
+            priority = _enum_value(requirement.priority)
+
+            if priority not in expected_priority_ids:
+                raise ValueError(
+                    f"Unsupported requirement priority: {priority}"
+                )
+
+            expected_priority_ids[priority].add(
+                requirement.requirement_id
+            )
+
+        priority_groups = [
+            (
+                "mandatory_gaps",
+                self.mandatory_gaps,
+                RequirementPriority.MANDATORY.value,
+            ),
+            (
+                "preferred_gaps",
+                self.preferred_gaps,
+                RequirementPriority.PREFERRED.value,
+            ),
+            (
+                "unspecified_priority_gaps",
+                self.unspecified_priority_gaps,
+                RequirementPriority.NOT_SPECIFIED.value,
+            ),
+        ]
+
+        for group_name, group, expected_priority in priority_groups:
+            group_requirements = (
+                group.partially_matched
+                + group.unsupported
+                + group.cannot_assess
+            )
+
+            actual_ids = set()
+
+            for requirement in group_requirements:
+                actual_priority = _enum_value(requirement.priority)
+
+                if actual_priority != expected_priority:
+                    raise ValueError(
+                        f"{group_name} contains requirement "
+                        f"{requirement.requirement_id} with priority "
+                        f"{actual_priority!r}; expected "
+                        f"{expected_priority!r}."
+                    )
+
+                actual_ids.add(requirement.requirement_id)
+
+            if actual_ids != expected_priority_ids[expected_priority]:
+                raise ValueError(
+                    f"{group_name} does not contain exactly the "
+                    "requirements belonging to its priority."
+                )
+
+        # Ensure the summary agrees with the actual requirement lists.
+        expected_summary = {
+            "total_requirements": self.total_requirements,
+            "matched_count": len(self.matched_requirements),
+            "partially_matched_count": len(
+                self.partially_matched_requirements
+            ),
+            "unsupported_count": len(self.unsupported_requirements),
+            "cannot_assess_count": len(self.cannot_assess_requirements),
+            "total_gaps": len(gap_requirements),
+            "mandatory_gap_count": self.mandatory_gaps.total_gaps,
+            "preferred_gap_count": self.preferred_gaps.total_gaps,
+            "unspecified_priority_gap_count": (
+                self.unspecified_priority_gaps.total_gaps
+            ),
+            "review_required": bool(self.cannot_assess_requirements),
+        }
+
+        for field_name, expected_value in expected_summary.items():
+            actual_value = getattr(self.summary, field_name)
+
+            if actual_value != expected_value:
+                raise ValueError(
+                    f"Summary field {field_name!r} is inconsistent: "
+                    f"expected {expected_value}, got {actual_value}."
+                )
+
+        return self
+
+
+
+==================================================
+FILE: backend\app\ingestion\job_description_ingestion.py
+==================================================
+
+"""
+HireVerify AI - Job Description Ingestion Module
+
+Phase 3.1:
+- Discover job description PDFs.
+- Validate input files.
+- Load PDFs using the existing PDFLoader.
+- Preserve page-level text and PDF metadata.
+- Associate structured job metadata.
+- Save processed JSON files.
+- Generate JSON and CSV ingestion reports.
+"""
+
+import csv
+import json
+import re
+
+from datetime import datetime, timezone
+from pathlib import Path
+
+try:
+    from .pdf_loader import PDFLoader
+except ImportError:
+    from pdf_loader import PDFLoader
+
+
+# ---------------------------------------------------------
+# PROJECT CONFIGURATION
+# ---------------------------------------------------------
+
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
+DATA_DIR = PROJECT_ROOT / "data"
+
+RAW_DIR = DATA_DIR / "raw" / "job_descriptions"
+
+METADATA_FILE = RAW_DIR / "job_descriptions.json"
+
+OUTPUT_DIR = (
+    DATA_DIR
+    / "processed"
+    / "ingestion"
+    / "job_descriptions"
+)
+
+REPORT_DIR = PROJECT_ROOT / "reports"
+
+JOB_ID_PATTERN = re.compile(
+    r"^(JOB\d{3})$",
+    re.IGNORECASE
+)
+
+
+# ---------------------------------------------------------
+# INGESTION CLASS
+# ---------------------------------------------------------
+
+class JobDescriptionIngestion:
+
+    def __init__(self):
+
+        self.loader = PDFLoader()
+
+        self.results = []
+
+        self.metadata = {}
+
+        self.metadata_warnings = []
+
+    # -----------------------------------------------------
+    # LOAD STRUCTURED JOB METADATA
+    # -----------------------------------------------------
+
+    def load_job_metadata(self) -> dict:
+
+        self.metadata = {}
+        self.metadata_warnings = []
+
+        if not METADATA_FILE.exists():
+
+            self.metadata_warnings.append(
+                "Job metadata JSON file was not found."
+            )
+
+            return self.metadata
+
+        try:
+
+            with open(
+                METADATA_FILE,
+                "r",
+                encoding="utf-8"
+            ) as file:
+
+                records = json.load(file)
+
+        except (json.JSONDecodeError, OSError) as error:
+
+            self.metadata_warnings.append(
+                f"Unable to load job metadata: {error}"
+            )
+
+            return self.metadata
+
+        if not isinstance(records, list):
+
+            self.metadata_warnings.append(
+                "Job metadata must contain a JSON list."
+            )
+
+            return self.metadata
+
+        for index, record in enumerate(records):
+
+            if not isinstance(record, dict):
+
+                self.metadata_warnings.append(
+                    f"Metadata record {index} is not an object."
+                )
+
+                continue
+
+            job_id = record.get("job_id")
+
+            if not isinstance(job_id, str) or not job_id.strip():
+
+                self.metadata_warnings.append(
+                    f"Metadata record {index} has no valid job_id."
+                )
+
+                continue
+
+            job_id = job_id.strip().upper()
+
+            if job_id in self.metadata:
+
+                self.metadata_warnings.append(
+                    f"Duplicate metadata found for {job_id}."
+                )
+
+                continue
+
+            self.metadata[job_id] = record
+
+            if not record.get("title"):
+
+                self.metadata_warnings.append(
+                    f"{job_id} has no job title."
+                )
+
+        return self.metadata
+
+    # -----------------------------------------------------
+    # EXTRACT JOB ID
+    # -----------------------------------------------------
+
+    @staticmethod
+    def extract_job_id(filename: str) -> str | None:
+
+        stem = Path(filename).stem.upper()
+
+        match = JOB_ID_PATTERN.fullmatch(stem)
+
+        if match:
+
+            return match.group(1)
+
+        return None
+
+    # -----------------------------------------------------
+    # VALIDATE INPUT FILE
+    # -----------------------------------------------------
+
+    @staticmethod
+    def validate_file(file_path: Path) -> tuple[bool, str | None]:
+
+        if not file_path.exists():
+
+            return False, "File does not exist."
+
+        if not file_path.is_file():
+
+            return False, "Path is not a file."
+
+        if file_path.suffix.lower() != ".pdf":
+
+            return False, "Unsupported file type. Expected PDF."
+
+        if file_path.stat().st_size == 0:
+
+            return False, "PDF file is empty."
+
+        return True, None
+
+    # -----------------------------------------------------
+    # DISCOVER JOB DESCRIPTION DOCUMENTS
+    # -----------------------------------------------------
+
+    def discover_documents(self) -> list[dict]:
+
+        documents = []
+
+        if not RAW_DIR.exists():
+
+            print(f"WARNING: Folder not found: {RAW_DIR}")
+
+            return documents
+
+        pdf_files = sorted(
+            path
+            for path in RAW_DIR.iterdir()
+            if path.is_file()
+            and path.suffix.lower() == ".pdf"
+        )
+
+        for pdf_path in pdf_files:
+
+            job_id = self.extract_job_id(pdf_path.name)
+
+            documents.append({
+
+                "job_id": job_id,
+
+                "file_name": pdf_path.name,
+
+                "file_path": pdf_path
+
+            })
+
+        return documents
+
+    # -----------------------------------------------------
+    # PROCESS ONE JOB DESCRIPTION
+    # -----------------------------------------------------
+
+    def process_document(self, document: dict) -> dict:
+
+        pdf_path = document["file_path"]
+
+        job_id = document["job_id"]
+
+        valid, validation_error = self.validate_file(pdf_path)
+
+        if not valid:
+
+            return {
+
+                "job_id": job_id,
+
+                "file_name": pdf_path.name,
+
+                "status": "ERROR",
+
+                "page_count": 0,
+
+                "total_characters": 0,
+
+                "json_output": None,
+
+                "metadata_match_status": "NOT_CHECKED",
+
+                "error": validation_error
+
+            }
+
+        if not job_id:
+
+            return {
+
+                "job_id": None,
+
+                "file_name": pdf_path.name,
+
+                "status": "ERROR",
+
+                "page_count": 0,
+
+                "total_characters": 0,
+
+                "json_output": None,
+
+                "metadata_match_status": "NOT_CHECKED",
+
+                "error": "Invalid job ID in filename."
+
+            }
+
+        # Load PDF using the existing PDFLoader.
+
+        pdf_result = self.loader.load(pdf_path)
+
+        # Convert PDF result to JSON-compatible dictionary.
+
+        output = pdf_result.to_dict()
+
+        # Associate structured metadata.
+
+        job_metadata = self.metadata.get(job_id)
+
+        output["job_id"] = job_id
+
+        output["document_type"] = "job_description"
+
+        output["job_metadata"] = job_metadata
+
+        output["metadata_match_status"] = (
+            "MATCHED"
+            if job_metadata is not None
+            else "MISSING"
+        )
+
+        output["ingested_at"] = datetime.now(
+            timezone.utc
+        ).isoformat()
+
+        # Save individual processed JSON.
+
+        OUTPUT_DIR.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+
+        json_path = OUTPUT_DIR / f"{job_id}.json"
+
+        with open(
+            json_path,
+            "w",
+            encoding="utf-8"
+        ) as file:
+
+            json.dump(
+                output,
+                file,
+                indent=4,
+                ensure_ascii=False
+            )
+
+        return {
+
+            "job_id": job_id,
+
+            "file_name": pdf_path.name,
+
+            "status": pdf_result.status,
+
+            "page_count": pdf_result.page_count,
+
+            "total_characters": pdf_result.total_characters,
+
+            "is_probably_scanned": pdf_result.is_probably_scanned,
+
+            "metadata_match_status": output["metadata_match_status"],
+
+            "json_output": str(json_path),
+
+            "error": pdf_result.error
+
+        }
+
+    # -----------------------------------------------------
+    # PROCESS ALL JOB DESCRIPTIONS
+    # -----------------------------------------------------
+
+    def run(self) -> dict:
+
+        self.load_job_metadata()
+
+        documents = self.discover_documents()
+
+        print("\nDISCOVERED JOB DESCRIPTIONS")
+        print("-" * 55)
+
+        print(f"PDF files found: {len(documents)}")
+
+        print(
+            f"Metadata records loaded: {len(self.metadata)}"
+        )
+
+        print("\nSTARTING JOB DESCRIPTION INGESTION")
+        print("-" * 55)
+
+        self.results = []
+
+        for index, document in enumerate(documents, start=1):
+
+            try:
+
+                result = self.process_document(document)
+
+            except Exception as error:
+
+                result = {
+
+                    "job_id": document["job_id"],
+
+                    "file_name": document["file_name"],
+
+                    "status": "ERROR",
+
+                    "page_count": 0,
+
+                    "total_characters": 0,
+
+                    "is_probably_scanned": False,
+
+                    "metadata_match_status": "NOT_CHECKED",
+
+                    "json_output": None,
+
+                    "error": str(error)
+
+                }
+
+            self.results.append(result)
+
+            print(
+                f"[{index}/{len(documents)}] "
+                f"{result['file_name']} -> "
+                f"{result['status']}"
+            )
+
+        return self.generate_summary()
+
+    # -----------------------------------------------------
+    # GENERATE SUMMARY
+    # -----------------------------------------------------
+
+    def generate_summary(self) -> dict:
+
+        total = len(self.results)
+
+        successful = sum(
+            item["status"] == "SUCCESS"
+            for item in self.results
+        )
+
+        no_text = sum(
+            item["status"] == "NO_TEXT"
+            for item in self.results
+        )
+
+        failed = sum(
+            item["status"] == "ERROR"
+            for item in self.results
+        )
+
+        metadata_matched = sum(
+            item["metadata_match_status"] == "MATCHED"
+            for item in self.results
+        )
+
+        metadata_missing = sum(
+            item["metadata_match_status"] == "MISSING"
+            for item in self.results
+        )
+
+        scanned = sum(
+            item.get("is_probably_scanned", False)
+            for item in self.results
+        )
+
+        summary = {
+
+            "project": "HireVerify AI",
+
+            "task": "Phase 3.1 - Job Description Ingestion",
+
+            "generated_at": datetime.now(
+                timezone.utc
+            ).isoformat(),
+
+            "total_documents": total,
+
+            "successful_documents": successful,
+
+            "documents_without_extractable_text": no_text,
+
+            "failed_documents": failed,
+
+            "probably_scanned_documents": scanned,
+
+            "metadata_matched": metadata_matched,
+
+            "metadata_missing": metadata_missing,
+
+            "success_rate": round(
+                successful / total,
+                4
+            ) if total else 0.0,
+
+            "metadata_warnings": self.metadata_warnings,
+
+            "documents": self.results
+
+        }
+
+        self.save_reports(summary)
+
+        return summary
+
+    # -----------------------------------------------------
+    # SAVE JSON AND CSV REPORTS
+    # -----------------------------------------------------
+
+    def save_reports(self, summary: dict) -> None:
+
+        REPORT_DIR.mkdir(
+            parents=True,
+            exist_ok=True
+        )
+
+        json_path = (
+            REPORT_DIR
+            / "job_description_ingestion_report.json"
+        )
+
+        csv_path = (
+            REPORT_DIR
+            / "job_description_ingestion_report.csv"
+        )
+
+        with open(
+            json_path,
+            "w",
+            encoding="utf-8"
+        ) as file:
+
+            json.dump(
+                summary,
+                file,
+                indent=4,
+                ensure_ascii=False
+            )
+
+        fieldnames = [
+
+            "job_id",
+
+            "file_name",
+
+            "status",
+
+            "page_count",
+
+            "total_characters",
+
+            "is_probably_scanned",
+
+            "metadata_match_status",
+
+            "json_output",
+
+            "error"
+
+        ]
+
+        with open(
+            csv_path,
+            "w",
+            newline="",
+            encoding="utf-8"
+        ) as file:
+
+            writer = csv.DictWriter(
+                file,
+                fieldnames=fieldnames
+            )
+
+            writer.writeheader()
+
+            writer.writerows(summary["documents"])
+
+        print("\nREPORTS GENERATED")
+        print("-" * 55)
+
+        print(f"JSON: {json_path}")
+
+        print(f"CSV : {csv_path}")
+
+
+# ---------------------------------------------------------
+# MAIN
+# ---------------------------------------------------------
+
+if __name__ == "__main__":
+
+    print("=" * 60)
+
+    print("HIREVERIFY AI - JOB DESCRIPTION INGESTION")
+
+    print("=" * 60)
+
+    ingestion = JobDescriptionIngestion()
+
+    summary = ingestion.run()
+
+    print("\nFINAL INGESTION SUMMARY")
+    print("=" * 60)
+
+    print(f"Total documents       : {summary['total_documents']}")
+
+    print(f"Successful            : {summary['successful_documents']}")
+
+    print(
+        f"No extractable text   : "
+        f"{summary['documents_without_extractable_text']}"
+    )
+
+    print(f"Failed                : {summary['failed_documents']}")
+
+    print(f"Metadata matched      : {summary['metadata_matched']}")
+
+    print(f"Metadata missing      : {summary['metadata_missing']}")
+
+    print(
+        f"Success rate          : "
+        f"{summary['success_rate'] * 100:.2f}%"
+    )
+
+    print("\nJob description ingestion completed.")
+
+
+
+==================================================
+FILE: backend\app\agents\state.py
+==================================================
+
+"""Shared LangGraph state definitions for HireVerify AI.
+
+This module defines the data contract shared by the workflow nodes.
+Business validation remains in the existing Pydantic schemas; this module
+only describes where each module's validated outputs are stored.
+"""
+
+from operator import add
+from typing import Annotated, Any, Literal, TypedDict
+
+from backend.app.extraction.schemas import (
+    CertificateExtraction,
+    ResumeExtraction,
+    TranscriptExtraction,
+)
+from backend.app.extraction.evidence_schemas import DocumentEvidenceReport
+from backend.app.qualification.qualification_schemas import (
+    CandidateQualificationProfile,
+)
+from backend.app.qualification.matching.matching_schemas import (
+    CandidateJobMatchingResult,
+)
+from backend.app.qualification.matching.gap_analysis_schemas import (
+    QualificationGapAnalysis,
+)
+from backend.app.qualification.consistency.consistency_schemas import (
+    CandidateConsistencyReport,
+)
+from backend.app.qualification.consistency.discrepancy_schemas import (
+    DiscrepancyDetectionResult,
+)
+from backend.app.qualification.reports.final_report_schemas import (
+    FinalVerificationReport,
+    JobRequirementAnalysis,
+)
+from backend.app.qualification.verification.review_recommender import (
+    ReviewRecommendationResult,
+)
+
+DocumentType = Literal[
+    "resume",
+    "transcript",
+    "certificate",
+    "job_description",
+    "other",
+]
+
+DocumentStatus = Literal[
+    "pending",
+    "ingested",
+    "extracted",
+    "failed",
+    "missing",
+]
+
+ExtractionStatus = Literal[
+    "pending",
+    "running",
+    "completed",
+    "partial",
+    "failed",
+]
+
+AnalysisStatus = Literal[
+    "pending",
+    "running",
+    "completed",
+    "skipped",
+    "failed",
+]
+
+WorkflowStatus = Literal[
+    "pending",
+    "running",
+    "completed",
+    "failed",
+    "awaiting_human_review",
+]
+
+HumanReviewStatus = Literal[
+    "not_required",
+    "pending",
+    "completed",
+]
+
+DocumentExtraction = (
+    ResumeExtraction | TranscriptExtraction | CertificateExtraction
+)
+
+
+class CandidateDocument(TypedDict, total=False):
+    """One candidate document supplied to the workflow."""
+
+    document_id: str
+    candidate_id: str
+    file_name: str
+    file_path: str
+    document_type: DocumentType
+    status: DocumentStatus
+    page_count: int
+    metadata: dict[str, Any]
+
+
+class CandidateDocumentState(TypedDict, total=False):
+    """Candidate and job inputs used by downstream agents."""
+
+    candidate_id: str
+    job_id: str
+    documents: list[CandidateDocument]
+    job_description: dict[str, Any]
+    input_metadata: dict[str, Any]
+
+
+class ExtractionResultState(TypedDict, total=False):
+    """Validated outputs from document extraction and evidence generation."""
+
+    document_extractions: dict[str, DocumentExtraction]
+    evidence_reports: dict[str, DocumentEvidenceReport]
+    status: ExtractionStatus
+    failed_document_ids: list[str]
+    skipped_document_ids: list[str]
+    warnings: list[str]
+
+
+class QualificationAnalysisState(TypedDict, total=False):
+    """Outputs from candidate-profile construction and job matching."""
+
+    candidate_profile: CandidateQualificationProfile
+    job_requirement_analysis: JobRequirementAnalysis
+    matching_results: CandidateJobMatchingResult
+    gap_analysis: QualificationGapAnalysis
+    status: AnalysisStatus
+    warnings: list[str]
+
+
+class VerificationResultState(TypedDict, total=False):
+    """Cross-document consistency and review recommendation outputs."""
+
+    consistency_report: CandidateConsistencyReport
+    review_recommendations: ReviewRecommendationResult
+    status: AnalysisStatus
+    warnings: list[str]
+
+
+class RAGRetrievalState(TypedDict, total=False):
+    """Policy retrieval queries, retrieved chunks, and source references."""
+
+    queries: list[str]
+    retrieval_results: list[dict[str, Any]]
+    source_references: list[dict[str, Any]]
+    status: AnalysisStatus
+    warnings: list[str]
+
+
+class DiscrepancyState(TypedDict, total=False):
+    """Structured discrepancy findings from deterministic verification."""
+
+    discrepancy_result: DiscrepancyDetectionResult
+    status: AnalysisStatus
+    warnings: list[str]
+
+
+class FinalReportState(TypedDict, total=False):
+    """Final recruiter-facing report and its generation status."""
+
+    final_report: FinalVerificationReport
+    status: AnalysisStatus
+    validation_errors: list[str]
+
+
+class WorkflowMetadataState(TypedDict, total=False):
+    """Execution metadata; this is not a hiring decision."""
+
+    run_id: str
+    status: WorkflowStatus
+    current_node: str
+    started_at: str | None
+    completed_at: str | None
+    human_review_required: bool
+    human_review_status: HumanReviewStatus
+
+
+class WorkflowEvent(TypedDict, total=False):
+    timestamp: str
+    node: str
+    event_type: str
+    message: str
+    details: dict[str, Any]
+
+
+class WorkflowError(TypedDict, total=False):
+    timestamp: str
+    node: str
+    error_type: str
+    message: str
+    recoverable: bool
+
+
+class HireVerifyState(TypedDict, total=False):
+    """Top-level LangGraph state shared by all HireVerify workflow nodes.
+
+    Each agent writes to its own section. The event and error lists use
+    append reducers so parallel nodes can add entries without replacing
+    entries written by another node.
+    """
+
+    candidate: CandidateDocumentState
+    extraction: ExtractionResultState
+    qualification: QualificationAnalysisState
+    verification: VerificationResultState
+    rag: RAGRetrievalState
+    discrepancies: DiscrepancyState
+    report: FinalReportState
+    workflow: WorkflowMetadataState
+    events: Annotated[list[WorkflowEvent], add]
+    errors: Annotated[list[WorkflowError], add]
+
+
+
+==================================================
+FILE: backend\app\agents\state_updates.py
+==================================================
+
+"""Initialization and safe update helpers for HireVerify graph state."""
+
+from datetime import datetime, timezone
+from typing import Any, Literal, Sequence
+from uuid import uuid4
+
+from backend.app.agents.state import (
+    CandidateDocument,
+    HireVerifyState,
+    WorkflowError,
+    WorkflowEvent,
+)
+
+StateSection = Literal[
+    "candidate",
+    "extraction",
+    "qualification",
+    "verification",
+    "rag",
+    "discrepancies",
+    "report",
+    "workflow",
+]
+
+
+def _timestamp() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def create_initial_state(
+    *,
+    candidate_id: str | None = None,
+    job_id: str | None = None,
+    documents: Sequence[CandidateDocument] | None = None,
+    job_description: dict[str, Any] | None = None,
+    run_id: str | None = None,
+) -> HireVerifyState:
+    """Create a complete, fresh state object for one candidate/job run."""
+
+    return HireVerifyState(
+        candidate={
+            "candidate_id": candidate_id,
+            "job_id": job_id,
+            "documents": [dict(document) for document in (documents or [])],
+            "job_description": dict(job_description or {}),
+            "input_metadata": {},
+        },
+        extraction={
+            "document_extractions": {},
+            "evidence_reports": {},
+            "status": "pending",
+            "failed_document_ids": [],
+            "skipped_document_ids": [],
+            "warnings": [],
+        },
+        qualification={
+            "status": "pending",
+            "warnings": [],
+        },
+        verification={
+            "status": "pending",
+            "warnings": [],
+        },
+        rag={
+            "queries": [],
+            "retrieval_results": [],
+            "source_references": [],
+            "status": "pending",
+            "warnings": [],
+        },
+        discrepancies={
+            "status": "pending",
+            "warnings": [],
+        },
+        report={
+            "status": "pending",
+            "validation_errors": [],
+        },
+        workflow={
+            "run_id": run_id or f"HV-{uuid4().hex[:12].upper()}",
+            "status": "pending",
+            "current_node": "START",
+            "started_at": None,
+            "completed_at": None,
+            "human_review_required": False,
+            "human_review_status": "not_required",
+        },
+        events=[],
+        errors=[],
+    )
+
+
+def merge_state_section(
+    state: HireVerifyState,
+    section: StateSection,
+    updates: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    """Return one LangGraph update that merges, rather than replaces, a section.
+
+    LangGraph merges state at the top level. This helper preserves existing
+    fields inside a nested section when a node updates only selected fields.
+    It does not mutate the supplied state.
+    """
+
+    current = state.get(section) or {}
+    return {section: {**current, **updates}}
+
+
+def make_workflow_event(
+    *,
+    node: str,
+    event_type: str,
+    message: str,
+    details: dict[str, Any] | None = None,
+) -> dict[str, list[WorkflowEvent]]:
+    """Return an append-only event update for the LangGraph reducer."""
+
+    event: WorkflowEvent = {
+        "timestamp": _timestamp(),
+        "node": node,
+        "event_type": event_type,
+        "message": message,
+        "details": details or {},
+    }
+    return {"events": [event]}
+
+
+def make_workflow_error(
+    *,
+    node: str,
+    error: Exception | str,
+    recoverable: bool = False,
+) -> dict[str, list[WorkflowError]]:
+    """Return an append-only error update; failures remain explicit."""
+
+    error_type = (
+        type(error).__name__
+        if isinstance(error, Exception)
+        else "WorkflowError"
+    )
+
+    message = str(error)
+
+    record: WorkflowError = {
+        "timestamp": _timestamp(),
+        "node": node,
+        "error_type": error_type,
+        "message": message,
+        "recoverable": recoverable,
+    }
+
+    return {"errors": [record]}
+
+
+def update_workflow_metadata(
+    state: HireVerifyState,
+    **updates: Any,
+) -> dict[str, dict[str, Any]]:
+    """Return a safe partial update for workflow metadata."""
+
+    return merge_state_section(state, "workflow", updates)
+
+
+def require_human_review(
+    state: HireVerifyState,
+    *,
+    reason: str,
+) -> dict[str, Any]:
+    """Flag the case for human review without making a hiring decision."""
+
+    return {
+        **merge_state_section(
+            state,
+            "workflow",
+            {
+                "status": "awaiting_human_review",
+                "human_review_required": True,
+                "human_review_status": "pending",
+            },
+        ),
+        **make_workflow_event(
+            node=state.get("workflow", {}).get("current_node", "workflow"),
+            event_type="human_review_required",
+            message=reason,
+        ),
+    }
+

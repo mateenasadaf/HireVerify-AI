@@ -1,0 +1,1696 @@
+﻿========== EXTRACTION SCHEMAS ==========
+
+from typing import Optional
+import re
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+)
+
+
+# =========================================================
+# BASE EXTRACTION SCHEMA
+# =========================================================
+
+class BaseExtraction(BaseModel):
+    """Common validation rules for all extracted documents."""
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def clean_empty_strings(cls, value):
+        """Convert empty strings into None."""
+
+        if isinstance(value, str):
+            value = value.strip()
+            return value if value else None
+
+        return value
+
+
+# =========================================================
+# RESUME SCHEMA
+# =========================================================
+
+class EducationRecord(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    degree: Optional[str] = None
+    institution: Optional[str] = None
+
+    graduation_year: Optional[int] = Field(
+        default=None,
+        ge=1950,
+        le=2100,
+    )
+
+    cgpa: Optional[float] = Field(
+        default=None,
+        ge=0,
+        le=10,
+    )
+
+
+class ProjectRecord(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    title: Optional[str] = None
+    description: Optional[str] = None
+
+    technologies: list[str] = Field(
+        default_factory=list
+    )
+
+    @field_validator("technologies", mode="before")
+    @classmethod
+    def handle_null_technologies(cls, value):
+        """Convert null technologies into an empty list."""
+
+        return value if value is not None else []
+
+
+class ExperienceRecord(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    role: Optional[str] = None
+    company: Optional[str] = None
+    duration: Optional[str] = None
+
+    responsibilities: list[str] = Field(
+        default_factory=list
+    )
+
+    @field_validator("responsibilities", mode="before")
+    @classmethod
+    def handle_null_responsibilities(cls, value):
+        """Convert null responsibilities into an empty list."""
+
+        return value if value is not None else []
+
+
+class ResumeExtraction(BaseExtraction):
+
+    candidate_name: Optional[str] = None
+    email: Optional[str] = None
+    phone: Optional[str] = None
+    professional_summary: Optional[str] = None
+
+    skills: list[str] = Field(
+        default_factory=list
+    )
+
+    education: list[EducationRecord] = Field(
+        default_factory=list
+    )
+
+    projects: list[ProjectRecord] = Field(
+        default_factory=list
+    )
+
+    experience: list[ExperienceRecord] = Field(
+        default_factory=list
+    )
+
+    certifications: list[str] = Field(
+        default_factory=list
+    )
+
+    @field_validator(
+        "skills",
+        "education",
+        "projects",
+        "experience",
+        "certifications",
+        mode="before",
+    )
+    @classmethod
+    def handle_null_collections(cls, value):
+        """Convert null collection fields into empty lists."""
+
+        return value if value is not None else []
+
+    @field_validator("email")
+    @classmethod
+    def validate_email(cls, value):
+        """Validate email format when an email is provided."""
+
+        if value is None:
+            return value
+
+        pattern = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+        if not re.match(pattern, value):
+            raise ValueError("Invalid email format")
+
+        return value
+
+
+# =========================================================
+# TRANSCRIPT SCHEMA
+# =========================================================
+
+class SemesterResult(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    semester: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=20,
+    )
+
+    sgpa: Optional[float] = Field(
+        default=None,
+        ge=0,
+        le=10,
+    )
+
+    total_credits: Optional[float] = Field(
+        default=None,
+        ge=0,
+    )
+
+
+class TranscriptExtraction(BaseExtraction):
+
+    candidate_name: Optional[str] = None
+    institution: Optional[str] = None
+    degree: Optional[str] = None
+
+    graduation_year: Optional[int] = Field(
+        default=None,
+        ge=1950,
+        le=2100,
+    )
+
+    cgpa: Optional[float] = Field(
+        default=None,
+        ge=0,
+        le=10,
+    )
+
+    cgpa_scale: Optional[float] = Field(
+        default=10,
+        gt=0,
+    )
+
+    semester_results: list[SemesterResult] = Field(
+        default_factory=list
+    )
+
+    @field_validator("semester_results", mode="before")
+    @classmethod
+    def handle_null_semester_results(cls, value):
+        """Convert null semester results into an empty list."""
+
+        return value if value is not None else []
+
+
+# =========================================================
+# DEGREE CERTIFICATE SCHEMA
+# =========================================================
+
+class CertificateExtraction(BaseExtraction):
+
+    candidate_name: Optional[str] = None
+    institution: Optional[str] = None
+    degree: Optional[str] = None
+
+    graduation_year: Optional[int] = Field(
+        default=None,
+        ge=1950,
+        le=2100,
+    )
+
+    certificate_id: Optional[str] = None
+
+
+# =========================================================
+# DOCUMENT TYPE -> PYDANTIC SCHEMA MAPPING
+# =========================================================
+
+SCHEMA_BY_TYPE = {
+    "resume": ResumeExtraction,
+    "transcript": TranscriptExtraction,
+    "certificate": CertificateExtraction,
+}
+
+========== EVIDENCE SCHEMAS ==========
+
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Any, Literal
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    model_validator,
+)
+
+
+class EvidenceStatus(str, Enum):
+    FOUND = "FOUND"
+    NOT_FOUND = "NOT_FOUND"
+    AMBIGUOUS = "AMBIGUOUS"
+    PARTIAL = "PARTIAL"
+
+
+class EvidenceReason(str, Enum):
+    VALUE_VERIFIED = "VALUE_VERIFIED"
+    VALUE_NOT_PROVIDED = "VALUE_NOT_PROVIDED"
+    SOURCE_EVIDENCE_NOT_FOUND = "SOURCE_EVIDENCE_NOT_FOUND"
+    PARTIALLY_SUPPORTED = "PARTIALLY_SUPPORTED"
+    CONFLICTING_SOURCE_VALUES = "CONFLICTING_SOURCE_VALUES"
+
+
+class EvidenceReference(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    source_file: str = Field(min_length=1)
+
+    document_type: Literal[
+        "resume",
+        "transcript",
+        "certificate",
+    ]
+
+    page_number: int = Field(ge=1)
+
+    source_text: str = Field(min_length=1)
+
+    start_char: int | None = Field(default=None, ge=0)
+
+    end_char: int | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def validate_character_offsets(self):
+
+        if self.start_char is None and self.end_char is None:
+            return self
+
+        if self.start_char is None or self.end_char is None:
+            raise ValueError(
+                "Both start_char and end_char must be provided together."
+            )
+
+        if self.end_char <= self.start_char:
+            raise ValueError(
+                "end_char must be greater than start_char."
+            )
+
+        if self.end_char - self.start_char != len(self.source_text):
+            raise ValueError(
+                "Character offset length must match source_text length."
+            )
+
+        return self
+
+
+class FieldEvidence(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    field_name: str = Field(min_length=1)
+
+    value: Any
+
+    status: EvidenceStatus
+
+    reason: EvidenceReason | None = None
+
+    evidence: list[EvidenceReference] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_evidence_status(self):
+
+        evidence_count = len(self.evidence)
+
+        if self.status == EvidenceStatus.FOUND and evidence_count < 1:
+            raise ValueError(
+                "FOUND requires at least one evidence reference."
+            )
+
+        if self.status == EvidenceStatus.NOT_FOUND and evidence_count != 0:
+            raise ValueError(
+                "NOT_FOUND must not contain evidence references."
+            )
+
+        if self.status == EvidenceStatus.AMBIGUOUS and evidence_count < 2:
+            raise ValueError(
+                "AMBIGUOUS requires at least two evidence references."
+            )
+
+        if self.status == EvidenceStatus.PARTIAL and evidence_count < 1:
+            raise ValueError(
+                "PARTIAL requires at least one evidence reference."
+            )
+
+        if (
+            self.status == EvidenceStatus.AMBIGUOUS
+            and self.reason is not None
+            and self.reason != EvidenceReason.CONFLICTING_SOURCE_VALUES
+        ):
+            raise ValueError(
+                "AMBIGUOUS evidence must have a conflicting-values reason."
+            )
+
+        if (
+            self.status == EvidenceStatus.PARTIAL
+            and self.reason is not None
+            and self.reason != EvidenceReason.PARTIALLY_SUPPORTED
+        ):
+            raise ValueError(
+                "PARTIAL evidence must have a partially-supported reason."
+            )
+
+        return self
+
+
+class EvidenceSummary(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    total_fields: int = Field(ge=0)
+
+    found: int = Field(ge=0)
+
+    not_found: int = Field(ge=0)
+
+    ambiguous: int = Field(ge=0)
+
+    partial: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def validate_total(self):
+
+        status_total = (
+            self.found
+            + self.not_found
+            + self.ambiguous
+            + self.partial
+        )
+
+        if status_total != self.total_fields:
+            raise ValueError(
+                "Evidence status counts must add up to total_fields."
+            )
+
+        return self
+
+
+class DocumentEvidenceReport(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_id: str = Field(min_length=1)
+
+    document_type: Literal[
+        "resume",
+        "transcript",
+        "certificate",
+    ]
+
+    source_file: str = Field(min_length=1)
+
+    page_count: int = Field(ge=0)
+
+    records: list[FieldEvidence] = Field(default_factory=list)
+
+    summary: EvidenceSummary
+
+    generated_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+
+    @model_validator(mode="after")
+    def validate_report_summary(self):
+
+        if self.summary.total_fields != len(self.records):
+            raise ValueError(
+                "Summary total_fields must equal the number of records."
+            )
+
+        actual_counts = {
+            status: sum(
+                record.status == status
+                for record in self.records
+            )
+            for status in EvidenceStatus
+        }
+
+        expected_counts = {
+            EvidenceStatus.FOUND: self.summary.found,
+            EvidenceStatus.NOT_FOUND: self.summary.not_found,
+            EvidenceStatus.AMBIGUOUS: self.summary.ambiguous,
+            EvidenceStatus.PARTIAL: self.summary.partial,
+        }
+
+        if actual_counts != expected_counts:
+            raise ValueError(
+                "Evidence summary does not match actual record statuses."
+            )
+
+        return self
+
+========== CANDIDATE PROFILE SCHEMA ==========
+
+from enum import Enum
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class NormalizationStatus(str, Enum):
+    NORMALIZED = "normalized"
+    PARTIALLY_NORMALIZED = "partially_normalized"
+    UNRECOGNIZED = "unrecognized"
+    MISSING = "missing"
+
+
+class SourceOrigin(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    document_type: str
+    field_path: str
+    source_file: Optional[str] = None
+    page_number: Optional[int] = Field(
+        default=None,
+        ge=1,
+    )
+    source_text: Optional[str] = None
+
+
+class NormalizedEducation(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    original_degree: Optional[str] = None
+    normalized_degree: Optional[str] = None
+    degree_level: Optional[str] = None
+    degree_status: NormalizationStatus = NormalizationStatus.MISSING
+
+    original_specialization: Optional[str] = None
+    normalized_specialization: Optional[str] = None
+    specialization_status: NormalizationStatus = NormalizationStatus.MISSING
+
+    institution: Optional[str] = None
+
+    graduation_year: Optional[int] = Field(
+        default=None,
+        ge=1950,
+        le=2100,
+    )
+
+    sources: list[SourceOrigin] = Field(
+        default_factory=list
+    )
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class NormalizedSkill(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    original_name: str
+    normalized_name: str
+    status: NormalizationStatus
+    source: SourceOrigin
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class NormalizedAcademicScore(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    original_value: str
+    metric: str
+
+    value: Optional[float] = Field(
+        default=None,
+        ge=0,
+    )
+
+    scale_maximum: Optional[float] = Field(
+        default=None,
+        gt=0,
+    )
+
+    normalized_ratio: Optional[float] = Field(
+        default=None,
+        ge=0,
+        le=1,
+    )
+
+    semester: Optional[int] = Field(
+        default=None,
+        ge=1,
+        le=20,
+    )
+
+    status: NormalizationStatus
+    source: SourceOrigin
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class NormalizedExperience(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    role: Optional[str] = None
+    company: Optional[str] = None
+
+    original_duration: Optional[str] = None
+
+    minimum_years: Optional[float] = Field(
+        default=None,
+        ge=0,
+    )
+
+    maximum_years: Optional[float] = Field(
+        default=None,
+        ge=0,
+    )
+
+    is_at_least: bool = False
+
+    status: NormalizationStatus
+    source: SourceOrigin
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class NormalizedCertification(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    original_name: str
+    normalized_name: str
+    status: NormalizationStatus
+    source: SourceOrigin
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class CandidateQualificationProfile(BaseModel):
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    candidate_id: Optional[str] = None
+    candidate_name: Optional[str] = None
+
+    education: list[NormalizedEducation] = Field(
+        default_factory=list
+    )
+
+    skills: list[NormalizedSkill] = Field(
+        default_factory=list
+    )
+
+    academic_scores: list[NormalizedAcademicScore] = Field(
+        default_factory=list
+    )
+
+    experience: list[NormalizedExperience] = Field(
+        default_factory=list
+    )
+
+    certifications: list[NormalizedCertification] = Field(
+        default_factory=list
+    )
+
+    source_document_types: list[str] = Field(
+        default_factory=list
+    )
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+========== MATCHING SCHEMA ==========
+
+from enum import Enum
+from typing import List, Optional, Literal
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from ..qualification_schemas import SourceOrigin
+
+
+# --------------------------------------------------
+# 1. REQUIREMENT CATEGORIES
+# --------------------------------------------------
+
+class RequirementCategory(str, Enum):
+    EDUCATION = "education"
+    DEGREE = "degree"
+    ACADEMIC = "academic"
+    MANDATORY_SKILL = "mandatory_skill"
+    PREFERRED_SKILL = "preferred_skill"
+    CERTIFICATION = "certification"
+    EXPERIENCE = "experience"
+
+
+# --------------------------------------------------
+# 2. REQUIREMENT PRIORITY
+# --------------------------------------------------
+
+class RequirementPriority(str, Enum):
+    MANDATORY = "mandatory"
+    PREFERRED = "preferred"
+    NOT_SPECIFIED = "not_specified"
+
+
+# --------------------------------------------------
+# 3. MATCHING STATUS
+# --------------------------------------------------
+
+class MatchStatus(str, Enum):
+    MATCHED = "matched"
+    PARTIALLY_MATCHED = "partially_matched"
+    NOT_EVIDENCED = "not_evidenced"
+    NEEDS_REVIEW = "needs_review"
+
+
+# --------------------------------------------------
+# 4. INDIVIDUAL REQUIREMENT MATCH
+# --------------------------------------------------
+
+
+class RequirementMatch(BaseModel):
+    """
+    Represents the result of comparing one job requirement
+    against a candidate's normalized qualification profile.
+    """
+
+    model_config = ConfigDict(
+        use_enum_values=True,
+        validate_assignment=True
+    )
+
+    requirement_id: str = Field(
+        ...,
+        min_length=1,
+        description="Unique identifier for this job requirement."
+    )
+
+    category: RequirementCategory
+
+    requirement_text: str = Field(
+        ...,
+        min_length=1,
+        description="Original requirement extracted from the job description."
+    )
+
+    normalized_requirement: Optional[str] = None
+
+    priority: RequirementPriority = RequirementPriority.NOT_SPECIFIED
+
+    status: MatchStatus
+
+    matched_candidate_values: List[str] = Field(
+        default_factory=list,
+        description="Candidate values that satisfy the requirement."
+    )
+
+    # Candidate-side evidence
+    candidate_sources: List[SourceOrigin] = Field(
+        default_factory=list,
+        description="Source references for the candidate information used."
+    )
+
+    # Job-description-side evidence
+    requirement_sources: List[SourceOrigin] = Field(
+        default_factory=list,
+        description=(
+            "Original job description references supporting "
+            "this requirement, including source text and page."
+        ),
+    )
+
+    # Evidence quality warnings
+    evidence_warnings: List[str] = Field(
+        default_factory=list,
+        description=(
+            "Records unavailable or incomplete source references "
+            "without inventing evidence."
+        ),
+    )
+
+    explanation: str = Field(
+        ...,
+        min_length=1,
+        description="Reason for the matching decision."
+    )
+
+    warnings: List[str] = Field(default_factory=list)
+
+    matching_method: Optional[
+        Literal["exact", "alias", "semantic", "uncertain", "unmatched"]
+    ] = None
+
+    semantic_similarity: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Cosine similarity score for a potential semantic skill match. "
+            "This score does not independently establish qualification."
+        ),
+    )
+
+# --------------------------------------------------
+# 5. MATCHING SUMMARY
+# --------------------------------------------------
+
+class MatchingSummary(BaseModel):
+    """
+    Aggregate statistics for all evaluated requirements.
+    """
+
+    total_requirements: int = Field(default=0, ge=0)
+
+    matched: int = Field(default=0, ge=0)
+
+    partially_matched: int = Field(default=0, ge=0)
+
+    not_evidenced: int = Field(default=0, ge=0)
+
+    needs_review: int = Field(default=0, ge=0)
+
+    @model_validator(mode="after")
+    def validate_summary_counts(self):
+        calculated_total = (
+            self.matched
+            + self.partially_matched
+            + self.not_evidenced
+            + self.needs_review
+        )
+
+        if calculated_total != self.total_requirements:
+            raise ValueError(
+                "total_requirements must equal the sum "
+                "of all matching status counts."
+            )
+
+        return self
+
+
+# --------------------------------------------------
+# 6. COMPLETE CANDIDATE-JOB MATCHING RESULT
+# --------------------------------------------------
+
+class CandidateJobMatchingResult(BaseModel):
+    """
+    Complete qualification matching result for one
+    candidate against one job description.
+    """
+
+    model_config = ConfigDict(
+        use_enum_values=True,
+        validate_assignment=True
+    )
+
+    candidate_id: str
+
+    candidate_name: Optional[str] = None
+
+    job_id: str
+
+    job_title: Optional[str] = None
+
+    requirement_matches: List[RequirementMatch] = Field(
+        default_factory=list
+    )
+
+    summary: MatchingSummary = Field(
+        default_factory=MatchingSummary
+    )
+
+    warnings: List[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_requirement_summary(self):
+        matches = self.requirement_matches
+
+        expected = {
+            "matched": 0,
+            "partially_matched": 0,
+            "not_evidenced": 0,
+            "needs_review": 0,
+        }
+
+        for match in matches:
+            expected[match.status] += 1
+
+        actual = self.summary
+
+        if (
+            actual.total_requirements != len(matches)
+            or actual.matched != expected["matched"]
+            or actual.partially_matched != expected["partially_matched"]
+            or actual.not_evidenced != expected["not_evidenced"]
+            or actual.needs_review != expected["needs_review"]
+        ):
+            raise ValueError(
+                "Matching summary does not correspond "
+                "to the individual requirement results."
+            )
+
+        return self
+
+========== CONSISTENCY SCHEMA ==========
+
+from enum import Enum
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..qualification_schemas import SourceOrigin
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+class ConsistencyStatus(str, Enum):
+    CONSISTENT = "consistent"
+    INCONSISTENT = "inconsistent"
+    NOT_ASSESSED = "not_assessed"
+    NEEDS_REVIEW = "needs_review"
+
+
+class ComparedValue(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    document_type: str
+    value: str
+    source: Optional[SourceOrigin] = None
+
+
+class FieldConsistencyResult(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    field_name: str
+    status: ConsistencyStatus
+    compared_values: list[ComparedValue] = Field(
+        default_factory=list
+    )
+    explanation: str
+    warnings: list[str] = Field(default_factory=list)
+
+class ConsistencyReportSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    total_fields: int = Field(ge=0)
+    consistent_count: int = Field(ge=0)
+    inconsistent_count: int = Field(ge=0)
+    not_assessed_count: int = Field(ge=0)
+    needs_review_count: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def validate_total(self):
+        calculated_total = (
+            self.consistent_count
+            + self.inconsistent_count
+            + self.not_assessed_count
+            + self.needs_review_count
+        )
+
+        if self.total_fields != calculated_total:
+            raise ValueError(
+                "total_fields must equal the sum of all status counts"
+            )
+
+        return self
+
+
+class CandidateConsistencyReport(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    candidate_id: Optional[str] = None
+    candidate_name: Optional[str] = None
+
+    field_results: dict[str, FieldConsistencyResult]
+
+    summary: ConsistencyReportSummary
+
+    overall_status: ConsistencyStatus
+
+    warnings: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_report(self):
+        if self.summary.total_fields != len(self.field_results):
+            raise ValueError(
+                "summary.total_fields must match the number of field results"
+            )
+
+        actual_counts = {
+            status: sum(
+                1
+                for result in self.field_results.values()
+                if result.status == status
+            )
+            for status in ConsistencyStatus
+        }
+
+        expected_counts = {
+            ConsistencyStatus.CONSISTENT: self.summary.consistent_count,
+            ConsistencyStatus.INCONSISTENT: self.summary.inconsistent_count,
+            ConsistencyStatus.NOT_ASSESSED: self.summary.not_assessed_count,
+            ConsistencyStatus.NEEDS_REVIEW: self.summary.needs_review_count,
+        }
+
+        if actual_counts != expected_counts:
+            raise ValueError(
+                "Summary counts must match the field-level results"
+            )
+
+        if ConsistencyStatus.INCONSISTENT in [
+            result.status for result in self.field_results.values()
+        ]:
+            expected_overall = ConsistencyStatus.INCONSISTENT
+
+        elif ConsistencyStatus.NEEDS_REVIEW in [
+            result.status for result in self.field_results.values()
+        ]:
+            expected_overall = ConsistencyStatus.NEEDS_REVIEW
+
+        elif (
+            self.field_results
+            and all(
+                result.status == ConsistencyStatus.NOT_ASSESSED
+                for result in self.field_results.values()
+            )
+        ):
+            expected_overall = ConsistencyStatus.NOT_ASSESSED
+
+        elif any(
+            result.status == ConsistencyStatus.NOT_ASSESSED
+            for result in self.field_results.values()
+        ):
+            expected_overall = ConsistencyStatus.NOT_ASSESSED
+
+        else:
+            expected_overall = ConsistencyStatus.CONSISTENT
+
+        if self.overall_status != expected_overall:
+            raise ValueError(
+                "overall_status does not match the field-level results"
+            )
+
+        return self
+
+========== DISCREPANCY SCHEMA ==========
+from enum import Enum
+from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from .consistency_schemas import ComparedValue
+from ..qualification_schemas import SourceOrigin
+
+class DiscrepancyCategory(str, Enum):
+    """
+    Categories of discrepancies identified during
+    candidate document verification.
+    """
+
+    NAME_MISMATCH = "name_mismatch"
+    DEGREE_MISMATCH = "degree_mismatch"
+    INSTITUTION_MISMATCH = "institution_mismatch"
+    GRADUATION_YEAR_MISMATCH = "graduation_year_mismatch"
+    CGPA_MISMATCH = "cgpa_mismatch"
+    MISSING_DOCUMENT = "missing_document"
+    INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+
+
+class DiscrepancySeverity(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class ReviewPriority(str, Enum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class DiscrepancyRecord(BaseModel):
+    """
+    One classified discrepancy identified from
+    an existing cross-document consistency result.
+
+    Severity and review priority provide category-specific
+    classification for review.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        use_enum_values=True,
+    )
+
+    category: DiscrepancyCategory
+
+    field_name: Optional[str] = None
+
+    document_type: Optional[str] = None
+
+    compared_values: list[ComparedValue] = Field(
+        default_factory=list
+    )
+
+    explanation: str = Field(
+        ...,
+        min_length=1,
+    )
+    source_references: list[SourceOrigin] = Field(default_factory=list)
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+    severity: DiscrepancySeverity = DiscrepancySeverity.LOW
+
+    review_priority: ReviewPriority = ReviewPriority.MEDIUM
+
+
+class DiscrepancyDetectionResult(BaseModel):
+    """
+    Complete discrepancy detection output for one candidate.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        use_enum_values=True,
+    )
+
+    candidate_id: Optional[str] = None
+
+    candidate_name: Optional[str] = None
+
+    discrepancies: list[DiscrepancyRecord] = Field(
+        default_factory=list
+    )
+
+    total_discrepancies: int = Field(
+        default=0,
+        ge=0,
+    )
+
+    mismatch_count: int = Field(
+        default=0,
+        ge=0,
+    )
+
+    missing_document_count: int = Field(
+        default=0,
+        ge=0,
+    )
+
+    insufficient_evidence_count: int = Field(
+        default=0,
+        ge=0,
+    )
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+    @model_validator(mode="after")
+    def validate_discrepancy_counts(self):
+        if self.total_discrepancies != len(self.discrepancies):
+            raise ValueError(
+                "total_discrepancies must equal "
+                "the number of discrepancy records."
+            )
+
+        mismatch_categories = {
+            DiscrepancyCategory.NAME_MISMATCH.value,
+            DiscrepancyCategory.DEGREE_MISMATCH.value,
+            DiscrepancyCategory.INSTITUTION_MISMATCH.value,
+            DiscrepancyCategory.GRADUATION_YEAR_MISMATCH.value,
+            DiscrepancyCategory.CGPA_MISMATCH.value,
+        }
+
+        expected_mismatches = sum(
+            item.category in mismatch_categories
+            for item in self.discrepancies
+        )
+
+        expected_missing = sum(
+            item.category == DiscrepancyCategory.MISSING_DOCUMENT.value
+            for item in self.discrepancies
+        )
+
+        expected_insufficient = sum(
+            item.category == DiscrepancyCategory.INSUFFICIENT_EVIDENCE.value
+            for item in self.discrepancies
+        )
+
+        if self.mismatch_count != expected_mismatches:
+            raise ValueError(
+                "mismatch_count does not match discrepancy records."
+            )
+
+        if self.missing_document_count != expected_missing:
+            raise ValueError(
+                "missing_document_count does not match discrepancy records."
+            )
+
+        if self.insufficient_evidence_count != expected_insufficient:
+            raise ValueError(
+                "insufficient_evidence_count does not match discrepancy records."
+            )
+
+        return self
+
+========== FINAL REPORT SCHEMA ==========
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from uuid import uuid4
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from ..qualification_schemas import CandidateQualificationProfile
+from ..matching.matching_schemas import CandidateJobMatchingResult
+from ..matching.gap_analysis_schemas import QualificationGapAnalysis
+from ..consistency.consistency_schemas import CandidateConsistencyReport
+from ..consistency.discrepancy_schemas import DiscrepancyDetectionResult
+from ..verification.review_recommender import ReviewRecommendationResult
+
+
+class JobRequirementAnalysis(BaseModel):
+    """
+    Container for validated job requirement extraction outputs.
+
+    Existing Phase 3.2 extraction structures are preserved without
+    duplicating or changing their models.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    job_id: str | None = None
+    job_title: str | None = None
+
+    extracted_requirements: dict[str, Any] = Field(
+        default_factory=dict
+    )
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+class FinalVerificationReport(BaseModel):
+    """
+    Consolidated evidence-backed candidate qualification report.
+
+    This report records qualification analysis and verification findings.
+    It does not make hiring decisions or automatically reject candidates.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    report_id: str = Field(
+        default_factory=lambda: f"RPT-{uuid4().hex[:12].upper()}"
+    )
+
+    schema_version: str = "1.0"
+
+    generated_at: datetime = Field(
+        default_factory=lambda: datetime.now(timezone.utc)
+    )
+
+    # Phase 3.4: Candidate qualification profile
+    candidate_profile: CandidateQualificationProfile
+
+    # Phase 3.2: Extracted job requirements
+    job_requirement_analysis: JobRequirementAnalysis
+
+    # Phase 3.5: Requirement-level matching results
+    matching_results: CandidateJobMatchingResult
+
+    # Phase 3.6: Qualification gap analysis
+    gap_analysis: QualificationGapAnalysis
+
+    # Phase 3.7: Cross-document consistency results
+    consistency_report: CandidateConsistencyReport
+
+    # Phase 3.8: Discrepancy findings
+    discrepancy_result: DiscrepancyDetectionResult
+
+    # Phase 3.9: Human review recommendations
+    review_recommendations: ReviewRecommendationResult
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+    @model_validator(mode="after")
+    def validate_report_identity(self):
+        """
+        Ensure all report sections refer to the same candidate and job.
+        Missing optional IDs are allowed; conflicting IDs are not.
+        """
+
+        candidate_ids = {
+            value
+            for value in (
+                self.candidate_profile.candidate_id,
+                self.matching_results.candidate_id,
+                self.gap_analysis.candidate_id,
+                self.consistency_report.candidate_id,
+                self.discrepancy_result.candidate_id,
+                self.review_recommendations.candidate_id,
+            )
+            if value is not None
+        }
+
+        if len(candidate_ids) > 1:
+            raise ValueError(
+                "Candidate IDs do not match across report sections."
+            )
+
+        job_ids = {
+            value
+            for value in (
+                self.job_requirement_analysis.job_id,
+                self.matching_results.job_id,
+                self.gap_analysis.job_id,
+            )
+            if value is not None
+        }
+
+        if len(job_ids) > 1:
+            raise ValueError(
+                "Job IDs do not match across report sections."
+            )
+
+        return self
+
+========== RAG RETRIEVAL INTERFACE ==========
+
+from typing import Any
+
+import numpy as np
+
+from backend.app.rag.chroma_store import ChromaVectorStore
+from backend.app.rag.embedding_config import EmbeddingConfig
+from backend.app.rag.embedding_generator import EmbeddingGenerator
+
+
+class SemanticRetriever:
+    """
+    Semantic retrieval engine for HireVerify AI.
+
+    Converts natural-language queries into embeddings and searches
+    the persistent ChromaDB knowledge-base collection.
+    """
+
+    DEFAULT_TOP_K = 5
+    MAX_TOP_K = 100
+
+    def __init__(
+        self,
+        config: EmbeddingConfig | None = None,
+        store: ChromaVectorStore | None = None,
+        embedding_generator: Any | None = None,
+    ):
+        self.config = config or EmbeddingConfig()
+        self.config.validate()
+
+        self.store = store or ChromaVectorStore(
+            config=self.config
+        )
+
+        self.embedding_generator = (
+            embedding_generator
+            if embedding_generator is not None
+            else EmbeddingGenerator(self.config)
+        )
+
+        if (
+            self.embedding_generator.dimension
+            != self.config.expected_dimension
+        ):
+            raise ValueError(
+                "Query embedding dimension does not match "
+                "the configured embedding dimension."
+            )
+
+    # ---------------------------------------------------------
+    # QUERY VALIDATION
+    # ---------------------------------------------------------
+
+    @staticmethod
+    def validate_query(query: str) -> str:
+        if not isinstance(query, str):
+            raise TypeError("Query must be a string.")
+
+        query = query.strip()
+
+        if not query:
+            raise ValueError("Query cannot be empty.")
+
+        return query
+
+    # ---------------------------------------------------------
+    # TOP-K VALIDATION
+    # ---------------------------------------------------------
+
+    @classmethod
+    def validate_top_k(cls, top_k: int) -> int:
+        if isinstance(top_k, bool) or not isinstance(top_k, int):
+            raise TypeError("top_k must be an integer.")
+
+        if top_k <= 0:
+            raise ValueError("top_k must be greater than zero.")
+
+        if top_k > cls.MAX_TOP_K:
+            raise ValueError(
+                f"top_k cannot exceed {cls.MAX_TOP_K}."
+            )
+
+        return top_k
+
+    # ---------------------------------------------------------
+    # METADATA FILTER VALIDATION
+    # ---------------------------------------------------------
+
+    @staticmethod
+    def validate_filters(
+        filters: dict | None,
+    ) -> dict | None:
+
+        if filters is None:
+            return None
+
+        if not isinstance(filters, dict):
+            raise TypeError(
+                "Metadata filters must be a dictionary."
+            )
+
+        if not filters:
+            return None
+
+        for key, value in filters.items():
+            if not isinstance(key, str) or not key.strip():
+                raise ValueError(
+                    "Metadata filter keys must be non-empty strings."
+                )
+
+            if isinstance(value, (dict, list, tuple, set)):
+                raise ValueError(
+                    f"Filter '{key}' must use a scalar value. "
+                    "Nested ChromaDB filter expressions are not "
+                    "supported by this retrieval interface."
+                )
+
+            if value is None:
+                raise ValueError(
+                    f"Filter '{key}' cannot have a None value."
+                )
+
+            if not isinstance(value, (str, int, float, bool)):
+                raise TypeError(
+                    f"Unsupported metadata filter value for '{key}'."
+                )
+
+        return filters
+
+    # ---------------------------------------------------------
+    # QUERY EMBEDDING GENERATION
+    # ---------------------------------------------------------
+
+    def generate_query_embedding(
+        self,
+        query: str,
+    ) -> np.ndarray:
+
+        vectors = self.embedding_generator.generate([query])
+
+        vectors = np.asarray(vectors, dtype=np.float32)
+
+        expected_shape = (
+            1,
+            self.config.expected_dimension,
+        )
+
+        if vectors.shape != expected_shape:
+            raise ValueError(
+                "Invalid query embedding shape. "
+                f"Expected {expected_shape}, received {vectors.shape}."
+            )
+
+        if not np.isfinite(vectors).all():
+            raise ValueError(
+                "Query embedding contains NaN or infinite values."
+            )
+
+        if self.config.normalize_embeddings:
+            norm = np.linalg.norm(vectors[0])
+
+            if not np.isclose(norm, 1.0, atol=1e-3):
+                raise ValueError(
+                    "Query embedding is not normalized."
+                )
+
+        return vectors[0]
+
+    # ---------------------------------------------------------
+    # SOURCE REFERENCE
+    # ---------------------------------------------------------
+
+    @staticmethod
+    def build_source_reference(
+        chunk_id: str,
+        metadata: dict,
+    ) -> dict:
+
+        return {
+            "chunk_id": chunk_id,
+            "document_id": metadata.get("document_id"),
+            "source_id": metadata.get("source_id"),
+            "page_number": metadata.get("page_number"),
+            "chunk_index": metadata.get("chunk_index"),
+        }
+
+    # ---------------------------------------------------------
+    # RESULT FORMATTING
+    # ---------------------------------------------------------
+
+    @classmethod
+    def format_results(
+        cls,
+        query_result: dict,
+        min_similarity: float | None = None,
+    ) -> list[dict]:
+
+        ids = query_result.get("ids") or [[]]
+        documents = query_result.get("documents") or [[]]
+        metadatas = query_result.get("metadatas") or [[]]
+        distances = query_result.get("distances") or [[]]
+
+        result_ids = ids[0] if ids else []
+        result_documents = documents[0] if documents else []
+        result_metadatas = metadatas[0] if metadatas else []
+        result_distances = distances[0] if distances else []
+
+        results = []
+
+        for chunk_id, text, metadata, distance in zip(
+            result_ids,
+            result_documents,
+            result_metadatas,
+            result_distances,
+        ):
+            metadata = metadata or {}
+
+            distance = float(distance)
+
+            # ChromaDB cosine distance = 1 - cosine similarity.
+            similarity = max(
+                -1.0,
+                min(1.0, 1.0 - distance),
+            )
+
+            if (
+                min_similarity is not None
+                and similarity < min_similarity
+            ):
+                continue
+
+            results.append({
+                "chunk_id": chunk_id,
+                "text": text,
+                "metadata": metadata,
+                "distance": distance,
+                "similarity_score": similarity,
+                "source_reference": cls.build_source_reference(
+                    chunk_id,
+                    metadata,
+                ),
+            })
+
+        return results
+
+    # ---------------------------------------------------------
+    # MAIN RETRIEVAL
+    # ---------------------------------------------------------
+
+    def retrieve(
+        self,
+        query: str,
+        top_k: int = DEFAULT_TOP_K,
+        filters: dict | None = None,
+        min_similarity: float | None = None,
+    ) -> dict:
+
+        query = self.validate_query(query)
+        top_k = self.validate_top_k(top_k)
+        filters = self.validate_filters(filters)
+
+        if min_similarity is not None:
+            if isinstance(min_similarity, bool) or not isinstance(
+                min_similarity, (int, float)
+            ):
+                raise TypeError(
+                    "min_similarity must be a number or None."
+                )
+
+            if not -1.0 <= min_similarity <= 1.0:
+                raise ValueError(
+                    "min_similarity must be between -1 and 1."
+                )
+
+            min_similarity = float(min_similarity)
+
+        collection = self.store.collection
+
+        collection_count = collection.count()
+
+        if collection_count == 0:
+            return {
+                "query": query,
+                "status": "no_results",
+                "message": "The knowledge-base collection is empty.",
+                "top_k": top_k,
+                "total_results": 0,
+                "results": [],
+            }
+
+        query_vector = self.generate_query_embedding(query)
+
+        query_arguments = {
+            "query_embeddings": [query_vector.tolist()],
+            "n_results": min(top_k, collection_count),
+            "include": [
+                "documents",
+                "metadatas",
+                "distances",
+            ],
+        }
+
+        if filters is not None:
+            query_arguments["where"] = filters
+
+        raw_results = collection.query(**query_arguments)
+
+        results = self.format_results(
+            raw_results,
+            min_similarity=min_similarity,
+        )
+
+        if not results:
+            return {
+                "query": query,
+                "status": "no_results",
+                "message": (
+                    "No relevant chunks were found for this query."
+                ),
+                "top_k": top_k,
+                "total_results": 0,
+                "results": [],
+            }
+
+        return {
+            "query": query,
+            "status": "success",
+            "message": (
+                f"Retrieved {len(results)} relevant chunks."
+            ),
+            "top_k": top_k,
+            "total_results": len(results),
+            "results": results,
+        }

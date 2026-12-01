@@ -1,0 +1,77 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+.venv/
+venv/
+env/
+.venv_hnsw_cpython/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Test and coverage artifacts
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Logs
+*.log
+logs/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Candidate data and documents
+data/raw/
+data/processed/
+data/uploads/
+data/candidates/
+data/documents/
+
+# Generated reports
+reports/generated/
+reports/output/
+
+# Generated extraction files
+*ingestion*.json
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+tmp/
+temp/
+# Entire local data directory (candidate documents, extracted data, indexes)
+data/
+
+# All local report outputs
+reports/
+
+# Additional virtual environments
+.venv_hnsw_test/
+
+# Project backup archives
+*.zip
+
+# Experimental binary files
+*.npy
+*.bin
+*.pickle
+
+# SQLite journal files
+*.sqlite-journal
+*.sqlite3-journal
